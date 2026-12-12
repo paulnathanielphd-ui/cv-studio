@@ -1,0 +1,2809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ScholarCV Studio — Academic CV Tracker, ATS Builder & Annexure Merger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700;800&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
+<script src="https://unpkg.com/docx@8.5.0/build/index.umd.js" defer></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --primary: #0f4c5c;
+    --primary-hover: #0b3a47;
+    --accent-soft: #e0f2f5;
+    --ok: #15803d;
+    --ok-bg: #dcfce7;
+    --warn: #b45309;
+    --warn-bg: #fef3c7;
+    --err: #b91c1c;
+    --err-bg: #fee2e2;
+    --radius: 10px;
+    --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.05);
+    --cv-accent: #0f4c5c;
+    --cv-font: 'Inter', system-ui, -apple-system, sans-serif;
+    --cv-size: 9.8pt;
+    --cv-lh: 1.42;
+    --cv-margin: 13mm;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+
+  /* Top Navigation */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    background: #0b2530;
+    color: #fff;
+    padding: 0 20px;
+    height: 60px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.18);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; letter-spacing: -0.02em; white-space: nowrap; }
+  .brand-badge {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: linear-gradient(135deg, #2dd4bf, #0284c7);
+    display: grid; place-items: center; font-weight: 800; font-size: 14px; color: #042f2e;
+  }
+  .brand small { font-weight: 500; font-size: 11px; color: #94a3b8; display: block; line-height: 1; margin-top: 2px; }
+
+  .nav-tabs { display: flex; gap: 4px; overflow-x: auto; }
+  .nav-tab {
+    background: transparent; border: none; color: #cbd5e1;
+    padding: 8px 13px; border-radius: 7px; font-size: 13px; font-weight: 600;
+    cursor: pointer; white-space: nowrap; transition: all 0.15s;
+  }
+  .nav-tab:hover { background: rgba(255,255,255,0.1); color: #fff; }
+  .nav-tab.active { background: #14b8a6; color: #042f2e; }
+
+  .top-actions { display: flex; align-items: center; gap: 8px; }
+  .sync-pill {
+    font-size: 12px; padding: 5px 10px; border-radius: 999px;
+    background: rgba(255,255,255,0.1); color: #e2e8f0;
+    display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; }
+  .dot.ok { background: #22c55e; }
+  .dot.warn { background: #f59e0b; }
+
+  /* Buttons & Inputs */
+  .btn {
+    border: 1px solid var(--border); background: #fff; color: var(--text);
+    padding: 8px 13px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    transition: all 0.15s; text-decoration: none;
+  }
+  .btn:hover { background: #f8fafc; border-color: #cbd5e1; }
+  .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-teal { background: #0d9488; color: #fff; border-color: #0d9488; }
+  .btn-teal:hover { background: #0f766e; }
+  .btn-danger { background: #fff; color: var(--err); border-color: #fecaca; }
+  .btn-danger:hover { background: #fef2f2; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 6px; }
+  .btn-xs { padding: 3px 8px; font-size: 11px; border-radius: 5px; }
+
+  input[type="text"], input[type="email"], input[type="url"], input[type="number"], select, textarea {
+    width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 7px;
+    font-family: inherit; font-size: 13px; color: var(--text); background: #fff;
+  }
+  input:focus, select:focus, textarea:focus { outline: 2px solid rgba(15, 76, 92, 0.2); border-color: var(--primary); }
+  textarea { resize: vertical; min-height: 70px; }
+  label.field-label { display: block; font-size: 11.5px; font-weight: 700; color: #475569; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.03em; }
+
+  /* Layout Containers */
+  .container { max-width: 1460px; margin: 0 auto; padding: 18px 20px 60px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px;
+  }
+  .card-title { font-size: 15px; font-weight: 700; margin: 0 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+  .welcome-banner {
+    background: linear-gradient(135deg, #0b2530 0%, #134e5e 100%);
+    color: #fff; border-radius: 14px; padding: 26px 28px; margin-bottom: 18px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px;
+    box-shadow: 0 10px 25px rgba(11, 37, 48, 0.18);
+  }
+  .welcome-banner h2 { margin: 0 0 6px; font-size: 20px; }
+  .welcome-banner p { margin: 0; color: #cbd5e1; font-size: 13.5px; max-width: 680px; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .kpi { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); }
+  .kpi .k-label { font-size: 11.5px; font-weight: 700; text-transform: uppercase; color: var(--muted); letter-spacing: 0.04em; }
+  .kpi .k-val { font-size: 24px; font-weight: 800; margin-top: 4px; color: var(--text); }
+  .kpi .k-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* Two-Column Workspaces */
+  .tracker-layout { display: grid; grid-template-columns: 245px 1fr; gap: 16px; align-items: start; }
+  .builder-layout { display: grid; grid-template-columns: 340px 1fr; gap: 18px; align-items: start; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+
+  @media (max-width: 1024px) {
+    .tracker-layout, .builder-layout, .two-col { grid-template-columns: 1fr; }
+  }
+
+  /* Section Sidebar */
+  .sec-nav { display: flex; flex-direction: column; gap: 3px; }
+  .sec-btn {
+    border: none; background: transparent; text-align: left; padding: 9px 11px;
+    border-radius: 8px; font-size: 13px; font-weight: 600; color: #334155;
+    cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  .sec-btn:hover { background: #f1f5f9; }
+  .sec-btn.active { background: var(--accent-soft); color: var(--primary); }
+  .pill { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #e2e8f0; color: #334155; }
+  .pill-ok { background: var(--ok-bg); color: var(--ok); }
+  .pill-warn { background: var(--warn-bg); color: var(--warn); }
+  .pill-err { background: var(--err-bg); color: var(--err); }
+
+  /* Item Cards inside Tracker */
+  .item-row {
+    border: 1px solid var(--border); border-radius: 9px; padding: 12px 14px;
+    margin-bottom: 10px; background: #fff; transition: border-color 0.15s;
+  }
+  .item-row:hover { border-color: #cbd5e1; }
+  .item-row.disabled-item { opacity: 0.62; background: #f8fafc; }
+  .item-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .item-left { display: flex; align-items: flex-start; gap: 10px; flex: 1; }
+  .item-left input[type="checkbox"] { width: 17px; height: 17px; margin-top: 2px; accent-color: var(--primary); cursor: pointer; }
+  .item-title { font-weight: 700; font-size: 13.5px; color: var(--text); }
+  .item-sub { font-size: 12.5px; color: #475569; margin-top: 2px; }
+  .item-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 7px; font-size: 11.5px; color: var(--muted); }
+  .item-actions { display: flex; flex-wrap: wrap; gap: 5px; justify-content: flex-end; }
+
+  .bullet-list-edit { margin-top: 9px; padding-top: 9px; border-top: 1px dashed #e2e8f0; display: flex; flex-direction: column; gap: 6px; }
+  .bullet-row { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; background: #f8fafc; padding: 6px 8px; border-radius: 6px; }
+  .bullet-row input[type="checkbox"] { margin-top: 2px; accent-color: var(--primary); }
+
+  /* Preset & Swatch UI */
+  .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 12px; }
+  .preset-btn {
+    border: 1.5px solid var(--border); background: #fff; border-radius: 8px; padding: 8px 9px;
+    text-align: left; cursor: pointer; transition: all 0.15s;
+  }
+  .preset-btn:hover { border-color: var(--primary); }
+  .preset-btn.active { border-color: var(--primary); background: var(--accent-soft); }
+  .preset-btn strong { display: block; font-size: 12px; color: var(--text); }
+  .preset-btn span { display: block; font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+
+  .swatches { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+  .swatch { width: 24px; height: 24px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.15); }
+  .swatch.active { border-color: #0f172a; transform: scale(1.1); }
+
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; font-size: 12.5px; border-bottom: 1px solid #f1f5f9; }
+  .toggle-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; }
+
+  /* Live A4 CV Preview Canvas */
+  .preview-shell {
+    background: #cbd5e1; border-radius: 12px; padding: 20px; overflow-x: auto;
+    display: flex; justify-content: center; min-height: 780px;
+  }
+  #cv-sheet {
+    width: 210mm; min-height: 297mm; background: #fff; color: #111827;
+    padding: var(--cv-margin);
+    font-family: var(--cv-font); font-size: var(--cv-size); line-height: var(--cv-lh);
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.2);
+  }
+
+  /* CV Template Styles */
+  .cv-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 10px; border-bottom: 2px solid var(--cv-accent); margin-bottom: 12px; }
+  .cv-name { font-size: 20pt; font-weight: 800; color: #0f172a; line-height: 1.12; letter-spacing: -0.02em; }
+  .cv-cred { font-weight: 600; color: var(--cv-accent); }
+  .cv-headline { font-size: 10.2pt; font-weight: 600; color: #334155; margin-top: 3px; }
+  .cv-contact { font-size: 8.8pt; color: #475569; margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .cv-socials { font-size: 8.5pt; color: var(--cv-accent); margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .cv-socials a { color: var(--cv-accent); text-decoration: none; }
+  .cv-photo { width: 78px; height: 78px; border-radius: 50%; object-fit: cover; border: 2px solid var(--cv-accent); flex-shrink: 0; }
+
+  .cv-metrics-strip {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: 8px;
+    background: #f8fafc; border: 1px solid #e2e8f0; border-left: 3.5px solid var(--cv-accent);
+    border-radius: 6px; padding: 7px 10px; margin-bottom: 12px;
+  }
+  .cv-metric { text-align: left; }
+  .cv-metric strong { display: block; font-size: 12pt; color: var(--cv-accent); line-height: 1.1; }
+  .cv-metric span { font-size: 7.6pt; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b; font-weight: 600; }
+
+  .cv-sec { margin-bottom: 11px; }
+  .cv-sec-title {
+    font-size: 10.6pt; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--cv-accent); border-bottom: 1.2px solid #cbd5e1; padding-bottom: 2.5px; margin: 0 0 6px;
+    break-after: avoid;
+  }
+  .cv-sub-title { font-size: 9.4pt; font-weight: 700; color: #1e293b; margin: 7px 0 3px; break-after: avoid; }
+  .cv-entry { margin-bottom: 7px; break-inside: avoid; }
+  .cv-entry-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .cv-entry-title { font-weight: 700; color: #0f172a; }
+  .cv-entry-date { font-size: 8.8pt; font-weight: 600; color: #475569; white-space: nowrap; }
+  .cv-entry-org { font-size: 9.2pt; color: #334155; font-style: italic; }
+  .cv-ul { margin: 3px 0 0 16px; padding: 0; }
+  .cv-ul li { margin-bottom: 2.5px; }
+  .cv-ol { margin: 3px 0 0 18px; padding: 0; }
+  .cv-ol li { margin-bottom: 4px; break-inside: avoid; }
+  .cv-contrib { display: block; font-size: 8.4pt; color: #475569; margin-top: 1px; }
+  .cv-badge { display: inline-block; font-size: 7.5pt; font-weight: 700; padding: 0.5px 5px; border-radius: 4px; background: #f1f5f9; color: var(--cv-accent); border: 1px solid #cbd5e1; margin-left: 4px; }
+  .cv-ref-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+  .cv-ref-card { font-size: 8.8pt; break-inside: avoid; }
+
+  /* Template Overrides */
+  #cv-sheet.tpl-classic { --cv-font: 'Merriweather', Georgia, serif; }
+  #cv-sheet.tpl-classic .cv-header { text-align: center; flex-direction: column; align-items: center; border-bottom: 1.5px solid #111827; }
+  #cv-sheet.tpl-classic .cv-contact, #cv-sheet.tpl-classic .cv-socials { justify-content: center; }
+  #cv-sheet.tpl-classic .cv-sec-title { border-bottom: 1px solid #111827; letter-spacing: 0.08em; }
+
+  #cv-sheet.tpl-sidebar { padding: 0; display: grid; grid-template-columns: 64mm 1fr; min-height: 297mm; }
+  #cv-sheet.tpl-sidebar .sb-left { background: #f1f5f9; padding: 14mm 7mm; border-right: 1px solid #cbd5e1; }
+  #cv-sheet.tpl-sidebar .sb-right { padding: 12mm 11mm; }
+  #cv-sheet.tpl-sidebar .cv-name { font-size: 16.5pt; }
+  #cv-sheet.tpl-sidebar .cv-header { display: block; border-bottom: 2px solid var(--cv-accent); padding-bottom: 10px; }
+
+  #cv-sheet.tpl-ats, #cv-sheet.ats-strict {
+    --cv-accent: #111827 !important;
+    font-family: Arial, Helvetica, sans-serif !important;
+  }
+  #cv-sheet.tpl-ats .cv-header, #cv-sheet.ats-strict .cv-header { border-bottom: 1.5px solid #000; }
+  #cv-sheet.tpl-ats .cv-sec-title, #cv-sheet.ats-strict .cv-sec-title { color: #000 !important; border-bottom: 1px solid #000; }
+  #cv-sheet.tpl-ats .cv-metrics-strip, #cv-sheet.ats-strict .cv-metrics-strip { display: none !important; }
+  #cv-sheet.tpl-ats .cv-photo, #cv-sheet.ats-strict .cv-photo { display: none !important; }
+  #cv-sheet.tpl-ats .cv-ref-grid, #cv-sheet.ats-strict .cv-ref-grid { grid-template-columns: 1fr; }
+
+  /* Size Meter Bar */
+  .meter-track { height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin: 6px 0; }
+  .meter-fill { height: 100%; background: #16a34a; transition: width 0.25s, background 0.25s; }
+  .meter-fill.warn { background: #f59e0b; }
+  .meter-fill.err { background: #dc2626; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+    display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: #fff; border-radius: 12px; width: 100%; max-width: 680px;
+    max-height: 88vh; overflow-y: auto; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+  }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .modal-head h3 { margin: 0; font-size: 16px; }
+
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; z-index: 200;
+    background: #0f172a; color: #fff; padding: 11px 16px; border-radius: 9px;
+    font-size: 13px; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    opacity: 0; transform: translateY(10px); pointer-events: none; transition: all 0.2s;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  .code-pre {
+    background: #0f172a; color: #e2e8f0; padding: 14px; border-radius: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+    white-space: pre-wrap; max-height: 420px; overflow-y: auto;
+  }
+
+  /* Print / Native Vector ATS PDF Export */
+  @page { size: A4 portrait; margin: 0; }
+  @media print {
+    body { background: #fff !important; }
+    .topbar, .no-print, .welcome-banner, .toast, .modal-backdrop { display: none !important; }
+    .container { padding: 0 !important; max-width: none !important; }
+    .tab-panel { display: none !important; }
+    #tab-builder { display: block !important; }
+    .builder-layout { display: block !important; }
+    .builder-controls { display: none !important; }
+    .preview-shell { background: #fff !important; padding: 0 !important; display: block !important; min-height: 0 !important; overflow: visible !important; }
+    #cv-sheet { width: 100% !important; min-height: auto !important; box-shadow: none !important; margin: 0 !important; }
+    a { text-decoration: none; color: inherit; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar no-print">
+  <div class="brand">
+    <div class="brand-badge">SC</div>
+    <div>
+      ScholarCV Studio
+      <small>Private Edition v2.1 • Local + Drive Sync</small>
+    </div>
+  </div>
+  <nav class="nav-tabs" id="mainNav">
+    <button class="nav-tab active" data-tab="tracker">1. Tracker &amp; Editor</button>
+    <button class="nav-tab" data-tab="builder">2. Live CV &amp; Export</button>
+    <button class="nav-tab" data-tab="vault">3. Proof Vault &amp; Merger</button>
+    <button class="nav-tab" data-tab="audit">4. ATS Audit &amp; Applications</button>
+    <button class="nav-tab" data-tab="sync">5. Drive Sync &amp; Backup</button>
+  </nav>
+  <div class="top-actions">
+    <span class="sync-pill" id="driveStatusPill"><span class="dot" id="driveDot"></span><span id="driveStatusText">Local Vault</span></span>
+    <button class="btn btn-teal btn-sm" onclick="quickExportJSON()">Export JSON</button>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- Empty Vault Onboarding Banner (auto-hides once user has profile data) -->
+  <section id="welcomeBanner" class="welcome-banner no-print" style="display:none;">
+    <div>
+      <h2>Your Private ScholarCV Studio is Ready</h2>
+      <p>This hosted shell contains <strong>zero hardcoded personal information</strong>. Import your CV JSON backup or sign into your private Google Drive vault to load your profile, publications, and proofs.</p>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:10px;">
+      <button class="btn btn-teal" onclick="triggerImportJSON()">Import CV JSON Backup</button>
+      <button class="btn" onclick="switchTab('sync')">Connect Google Drive</button>
+      <button class="btn" style="background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.25);" onclick="dismissWelcome()">Start Fresh</button>
+    </div>
+  </section>
+
+  <input type="file" id="jsonImportInput" accept=".json" style="display:none;" />
+  <input type="file" id="inlineProofInput" accept=".pdf,image/png,image/jpeg,image/webp" style="display:none;" />
+
+  <!-- ==================== TAB 1: TRACKER & EDITOR ==================== -->
+  <section id="tab-tracker" class="tab-panel active">
+    <div class="kpi-grid" id="trackerKpis"></div>
+
+    <div class="tracker-layout">
+      <aside class="card" style="padding:12px;">
+        <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:var(--muted); padding:4px 8px 8px; letter-spacing:0.05em;">CV Back-Window Sections</div>
+        <div class="sec-nav" id="sectionSidebar"></div>
+      </aside>
+
+      <div class="card" id="sectionEditorArea"></div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: LIVE CV BUILDER & EXPORT ==================== -->
+  <section id="tab-builder" class="tab-panel">
+    <div class="builder-layout">
+      <aside class="card builder-controls no-print" style="position:sticky; top:76px; max-height:calc(100vh - 94px); overflow-y:auto;">
+        <div class="card-title">
+          <span>Export &amp; Customizer</span>
+          <span class="pill" id="activePresetBadge">Preset</span>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px;">
+          <button class="btn btn-primary" onclick="exportATSPdf()">Download ATS PDF</button>
+          <button class="btn btn-teal" onclick="exportWordDocx()">Download Word (.docx)</button>
+        </div>
+
+        <label class="field-label">Geography &amp; Role Presets</label>
+        <div class="preset-grid" id="presetGrid">
+          <button class="preset-btn" data-preset="intl-postdoc" onclick="applyPreset('intl-postdoc')">
+            <strong>Intl Postdoc (US/EU)</strong>
+            <span>No photo/DOB/school; research first</span>
+          </button>
+          <button class="preset-btn" data-preset="india-icar" onclick="applyPreset('india-icar')">
+            <strong>India Academic / ICAR</strong>
+            <span>Photo, contribs, school, declaration</span>
+          </button>
+          <button class="preset-btn" data-preset="industry-pm" onclick="applyPreset('industry-pm')">
+            <strong>Industry / R&amp;D PM</strong>
+            <span>Concise impact, skills &amp; top papers</span>
+          </button>
+          <button class="preset-btn" data-preset="ats-strict" onclick="applyPreset('ats-strict')">
+            <strong>ATS Strict Plain</strong>
+            <span>Single-col B&amp;W, zero graphics</span>
+          </button>
+        </div>
+
+        <div style="margin-bottom:12px;">
+          <label class="field-label">Visual Template</label>
+          <select id="ctrlTemplate" onchange="updateSetting('template', this.value)">
+            <option value="executive">Executive Academic (Standout Default)</option>
+            <option value="classic">Classic Academic Serif</option>
+            <option value="sidebar">Modern 2-Column Sidebar</option>
+            <option value="ats">ATS Ultra-Clean Plain</option>
+          </select>
+        </div>
+
+        <div style="margin-bottom:12px;">
+          <label class="field-label">Typography / Font Family</label>
+          <select id="ctrlFont" onchange="updateSetting('fontFamily', this.value)">
+            <option value="Inter, system-ui, -apple-system, sans-serif">Inter (Modern Clean Sans)</option>
+            <option value="'Source Sans 3', system-ui, sans-serif">Source Sans 3 (Crisp Academic)</option>
+            <option value="'Merriweather', Georgia, serif">Merriweather (Classic Serif)</option>
+            <option value="'Crimson Pro', Georgia, serif">Crimson Pro (Editorial Serif)</option>
+            <option value="Arial, Helvetica, sans-serif">Arial / Helvetica (Universal ATS)</option>
+            <option value="'Times New Roman', Georgia, serif">Times New Roman (Traditional)</option>
+          </select>
+        </div>
+
+        <div style="margin-bottom:12px;">
+          <label class="field-label">Accent Color</label>
+          <div class="swatches" id="colorSwatches"></div>
+        </div>
+
+        <div class="form-grid" style="grid-template-columns:1fr 1fr; margin-bottom:12px;">
+          <div>
+            <label class="field-label">Font Size (<span id="lblSize">9.8</span>pt)</label>
+            <input type="range" min="8.5" max="11.5" step="0.1" id="ctrlSize" oninput="updateSetting('fontSizePt', parseFloat(this.value))" />
+          </div>
+          <div>
+            <label class="field-label">Line Height (<span id="lblLh">1.42</span>)</label>
+            <input type="range" min="1.2" max="1.65" step="0.02" id="ctrlLh" oninput="updateSetting('lineHeight', parseFloat(this.value))" />
+          </div>
+        </div>
+
+        <div style="margin-bottom:12px;">
+          <label class="field-label">Page Margins (<span id="lblMargin">13</span>mm)</label>
+          <input type="range" min="8" max="20" step="1" id="ctrlMargin" oninput="updateSetting('marginMm', parseInt(this.value, 10))" />
+        </div>
+
+        <label class="field-label" style="margin-top:10px;">Display Controls</label>
+        <div class="toggle-row"><span>Show Profile Photo</span><input type="checkbox" id="chkPhoto" onchange="updateSetting('showPhoto', this.checked)"></div>
+        <div class="toggle-row"><span>Academic Impact Metrics Strip</span><input type="checkbox" id="chkMetrics" onchange="updateSetting('showMetricsStrip', this.checked)"></div>
+        <div class="toggle-row"><span>Auto-Bold My Name in Citations</span><input type="checkbox" id="chkBoldAuthor" onchange="updateSetting('autoBoldAuthor', this.checked)"></div>
+        <div class="toggle-row"><span>Show Co-Author Contribution Notes</span><input type="checkbox" id="chkContribs" onchange="updateSetting('showContributions', this.checked)"></div>
+        <div class="toggle-row"><span>Print Full Social URLs (vs. Short)</span><input type="checkbox" id="chkSocialUrls" onchange="updateSetting('showSocialUrls', this.checked)"></div>
+        <div class="toggle-row"><span>ATS Strict Mode (B&amp;W / No Photo)</span><input type="checkbox" id="chkAtsStrict" onchange="updateSetting('atsStrictMode', this.checked)"></div>
+
+        <label class="field-label" style="margin-top:14px;">Visible CV Sections</label>
+        <div id="sectionToggleList"></div>
+      </aside>
+
+      <div class="preview-shell">
+        <article id="cv-sheet"></article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: PROOF VAULT & ANNEXURE MERGER ==================== -->
+  <section id="tab-vault" class="tab-panel">
+    <div class="two-col" style="grid-template-columns: 1.35fr 1fr;">
+      <div class="card">
+        <div class="card-title">
+          <span>Proof Vault &amp; Selection</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-sm" onclick="generateDemoProofs()">Generate Demo Proofs</button>
+            <button class="btn btn-primary btn-sm" onclick="document.getElementById('standaloneProofInput').click()">+ Upload Standalone Proof</button>
+            <input type="file" id="standaloneProofInput" accept=".pdf,image/png,image/jpeg,image/webp" multiple style="display:none;" />
+          </div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;" id="vaultFilterBar">
+          <button class="btn btn-xs btn-primary" data-vcat="all" onclick="setVaultFilter('all')">All Proofs</button>
+          <button class="btn btn-xs" data-vcat="publications" onclick="setVaultFilter('publications')">Publications Only (Page 1)</button>
+          <button class="btn btn-xs" data-vcat="education" onclick="setVaultFilter('education')">Degrees &amp; NET</button>
+          <button class="btn btn-xs" data-vcat="experience" onclick="setVaultFilter('experience')">Experience Letters</button>
+          <button class="btn btn-xs" data-vcat="awards" onclick="setVaultFilter('awards')">Awards &amp; Grants</button>
+          <button class="btn btn-xs" data-vcat="conferences" onclick="setVaultFilter('conferences')">Conferences &amp; Trainings</button>
+          <button class="btn btn-xs" data-vcat="standalone" onclick="setVaultFilter('standalone')">Standalone Docs</button>
+        </div>
+
+        <div id="vaultList"></div>
+      </div>
+
+      <div class="card" style="position:sticky; top:76px;">
+        <div class="card-title"><span>Smart Annexure PDF Merger</span><span class="pill" id="selectedProofCount">0 selected</span></div>
+
+        <div style="background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:12px; margin-bottom:12px;">
+          <div style="display:flex; justify-content:space-between; font-size:12.5px; font-weight:700;">
+            <span>Estimated Portal Bundle Size</span>
+            <span id="estSizeLabel">0.00 MB</span>
+          </div>
+          <div class="meter-track"><div class="meter-fill" id="sizeMeterFill" style="width:0%"></div></div>
+          <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--muted);">
+            <span>2 MB (Strict)</span><span>5 MB (ICAR/ASRB)</span><span>10 MB (Max)</span>
+          </div>
+        </div>
+
+        <div style="margin-bottom:10px;">
+          <label class="field-label">Bundle Title (Cover Page)</label>
+          <input type="text" id="annexTitle" value="Supporting Annexures & Proofs" />
+        </div>
+
+        <div style="margin-bottom:10px;">
+          <label class="field-label">Portal Limit Target (Warning Threshold)</label>
+          <select id="portalLimitMb" onchange="renderVault()">
+            <option value="2">2 MB (Strict University / Govt Portal)</option>
+            <option value="5" selected>5 MB (Standard ASRB / SAMARTH Portal)</option>
+            <option value="10">10 MB (Postdoc / Grant Portal)</option>
+          </select>
+        </div>
+
+        <div class="toggle-row"><span>Include Auto Table of Contents Cover Page</span><input type="checkbox" id="optToc" checked></div>
+        <div class="toggle-row"><span>Normalize All Pages to A4 Portrait</span><input type="checkbox" id="optA4" checked></div>
+        <div class="toggle-row"><span>Stamp Annexure Headers &amp; Page Numbers</span><input type="checkbox" id="optStamp" checked></div>
+        <div class="toggle-row"><span>Overlay Self-Attestation Signature Block</span><input type="checkbox" id="optAttest"></div>
+
+        <div style="margin:10px 0 14px;">
+          <label class="field-label">Image Proof Compression Quality (<span id="lblImgQ">75</span>%)</label>
+          <input type="range" min="35" max="95" step="5" value="75" id="optImgQuality" oninput="document.getElementById('lblImgQ').textContent=this.value; renderVault();" />
+          <small style="color:var(--muted); font-size:11.5px;">Downscales high-res phone scans/certificates to fit strict MB upload caps.</small>
+        </div>
+
+        <button class="btn btn-primary" style="width:100%; padding:11px; font-size:14px;" id="mergeBtn" onclick="buildAnnexurePdf()">
+          Build &amp; Download Merged Annexure PDF
+        </button>
+        <div id="mergeStatus" style="font-size:12px; color:var(--muted); margin-top:8px; text-align:center;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: ATS AUDIT & APPLICATIONS ==================== -->
+  <section id="tab-audit" class="tab-panel">
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title">
+          <span>ATS Pre-Flight Audit</span>
+          <span class="pill" id="auditScorePill">Checking...</span>
+        </div>
+        <div id="auditFindings"></div>
+        <div style="margin-top:14px;">
+          <label class="field-label">Raw Linear ATS Parser Text Preview</label>
+          <div class="code-pre" id="atsRawPreview"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Application Snapshot Tracker</span></div>
+        <p style="font-size:12.5px; color:var(--muted); margin-top:0;">Freeze the exact CV checkboxes, bullet selections, and template you submitted to a specific portal so you can reproduce it months later for interviews.</p>
+
+        <div class="form-grid" style="margin-bottom:10px;">
+          <div>
+            <label class="field-label">Target Position / Call</label>
+            <input type="text" id="appRole" placeholder="e.g., Postdoc Fellow – Fish Metabolomics" />
+          </div>
+          <div>
+            <label class="field-label">Institution / Organization</label>
+            <input type="text" id="appOrg" placeholder="e.g., University / Research Institute" />
+          </div>
+        </div>
+        <div class="form-grid" style="margin-bottom:10px;">
+          <div>
+            <label class="field-label">Status</label>
+            <select id="appStatus">
+              <option value="Draft">Draft</option>
+              <option value="Submitted" selected>Submitted</option>
+              <option value="Interview">Interview</option>
+              <option value="Offer">Offer</option>
+              <option value="Archived">Archived</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">Notes / Portal Ref</label>
+            <input type="text" id="appNotes" placeholder="e.g., Sent 14 papers + PhD degree annexure" />
+          </div>
+        </div>
+        <button class="btn btn-primary" style="width:100%; margin-bottom:14px;" onclick="saveApplicationSnapshot()">Freeze Current CV as Snapshot</button>
+
+        <div id="applicationsList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 5: GOOGLE DRIVE SYNC & BACKUPS ==================== -->
+  <section id="tab-sync" class="tab-panel">
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title">
+          <span>Google Drive Private Vault Sync</span>
+          <span class="pill" id="driveBadge">Disconnected</span>
+        </div>
+        <p style="font-size:13px; color:var(--muted); margin-top:0;">Uses least-privilege <code>drive.file</code> scope so this app can <strong>only</strong> read and write its own <code>ScholarCV_Vault</code> folder in your Google Drive—never the rest of your Drive.</p>
+
+        <div style="margin-bottom:12px;">
+          <label class="field-label">Your Google OAuth Web Client ID</label>
+          <input type="text" id="driveClientId" placeholder="1234567890-abcdefg.apps.googleusercontent.com" />
+          <small style="color:var(--muted); font-size:11.5px;">Saved locally in your browser's localStorage (not stored in your hosted HTML file).</small>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+          <button class="btn btn-primary" onclick="connectGoogleDrive()">Connect / Re-Auth Google Drive</button>
+          <button class="btn btn-teal" id="btnPushDrive" onclick="syncPushToDrive()" disabled>Save Vault to Drive</button>
+          <button class="btn" id="btnPullDrive" onclick="syncPullFromDrive()" disabled>Pull Vault from Drive</button>
+        </div>
+
+        <div id="driveLog" class="code-pre" style="max-height:190px;">Ready. Paste your OAuth Client ID and click Connect Google Drive.</div>
+
+        <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
+
+        <div class="card-title"><span>Local JSON Backup &amp; Restore</span></div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button class="btn btn-primary" onclick="quickExportJSON()">Export CV JSON Backup</button>
+          <button class="btn" onclick="triggerImportJSON()">Import CV JSON Backup</button>
+          <button class="btn btn-danger" onclick="resetLocalVault()">Clear Local Vault</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>5-Minute Free Permanent Hosting Guide</span></div>
+        <ol style="font-size:13px; padding-left:18px; color:#334155; display:flex; flex-direction:column; gap:9px;">
+          <li><strong>Host this blank <code>index.html</code> for $0/mo:</strong> Upload to a free GitHub Pages repo, Cloudflare Pages, or Vercel Hobby project. It contains zero personal details.</li>
+          <li><strong>Create a Google Cloud Project (no billing needed):</strong> Visit <code>console.cloud.google.com</code> → New Project → enable <strong>Google Drive API</strong> under APIs &amp; Services → Library.</li>
+          <li><strong>Lock OAuth Consent Screen to Yourself:</strong> Go to Google Auth Platform / OAuth Consent Screen → Audience: <strong>External</strong> → keep status in <strong>Testing</strong> → add <em>only your own Gmail</em> under Test Users.</li>
+          <li><strong>Create Web OAuth Client ID:</strong> Under Clients / Credentials → Create OAuth Client ID (Web Application) → add your site's base origin under <strong>Authorized JavaScript origins</strong> (e.g. <code>https://username.github.io</code> with no trailing slash).</li>
+          <li><strong>Connect &amp; Import Once:</strong> Paste your Client ID on the left, click <strong>Connect Google Drive</strong>, import your <code>your_cv_backup.json</code> file, and click <strong>Save Vault to Drive</strong>.</li>
+        </ol>
+        <div style="background:var(--accent-soft); border-radius:8px; padding:11px; font-size:12.5px; color:#0f4c5c;">
+          <strong>Conflict Safety Built-In:</strong> Before saving to Drive, the app compares timestamps so an older browser tab will warn you before overwriting newer edits saved from another device.
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- Reusable Modal -->
+<div class="modal-backdrop no-print" id="editModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="modalTitle">Edit Entry</h3>
+      <button class="btn btn-xs" onclick="closeModal()">✕ Close</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<div class="toast no-print" id="toast"></div>
+
+<script>
+/* =========================================================
+   SCHOLARCV STUDIO v2.1 — ZERO-DATA BLANK SHELL
+   ========================================================= */
+
+const DB_NAME = 'ScholarCV_Studio_DB';
+const DB_VERSION = 1;
+const STORE_STATE = 'state';
+const STORE_PROOFS = 'proofs';
+
+const ACCENT_SWATCHES = [
+  { name: 'Deep Teal', hex: '#0f4c5c' },
+  { name: 'Oxford Navy', hex: '#1e3a5f' },
+  { name: 'Forest Academic', hex: '#1b4332' },
+  { name: 'Burgundy', hex: '#6b1d2f' },
+  { name: 'Slate Charcoal', hex: '#334155' },
+  { name: 'Classic Black', hex: '#111827' }
+];
+
+const SECTIONS_META = [
+  { key: 'profile', label: 'Profile, Photo & Handles', isProfile: true },
+  { key: 'education', label: 'Education & Eligibility', proofCat: 'education' },
+  { key: 'experience', label: 'Work Experience', proofCat: 'experience' },
+  { key: 'research', label: 'Research Experience', proofCat: 'education' },
+  { key: 'publications', label: 'Publications (DOI / ORCID)', proofCat: 'publications' },
+  { key: 'dataOutputs', label: 'Data, Sequences & IP', proofCat: 'publications' },
+  { key: 'grants', label: 'Grants & Travel Funding', proofCat: 'awards' },
+  { key: 'skills', label: 'Technical & Core Skills', proofCat: 'standalone' },
+  { key: 'conferences', label: 'Conferences & Abstracts', proofCat: 'conferences' },
+  { key: 'trainings', label: 'Trainings & Internships', proofCat: 'conferences' },
+  { key: 'workshops', label: 'Workshops & Seminars', proofCat: 'conferences' },
+  { key: 'awards', label: 'Awards & Honours', proofCat: 'awards' },
+  { key: 'peerReview', label: 'Peer Review & Editorial', proofCat: 'conferences' },
+  { key: 'service', label: 'Positions & Outreach', proofCat: 'experience' },
+  { key: 'memberships', label: 'Memberships', proofCat: 'awards' },
+  { key: 'extracurricular', label: 'Sports & Extracurricular', proofCat: 'awards' },
+  { key: 'references', label: 'Academic References', proofCat: 'standalone' },
+  { key: 'personalDetails', label: 'Personal Details & Declaration', isPersonal: true }
+];
+
+const CV_VISIBILITY_LABELS = {
+  summary: 'Professional Summary',
+  education: 'Education',
+  experience: 'Work Experience',
+  research: 'Research Experience',
+  publications: 'Publications',
+  dataOutputs: 'Data, Sequences & IP',
+  grants: 'Grants & Travel Funding',
+  skills: 'Skills & Technical Expertise',
+  conferences: 'Conference Presentations',
+  trainings: 'Research Training & Internships',
+  workshops: 'Conferences & Workshops Attended',
+  awards: 'Awards & Honours',
+  peerReview: 'Peer Review & Editorial Service',
+  service: 'Positions, Service & Outreach',
+  memberships: 'Professional Memberships',
+  extracurricular: 'Sports & Extracurricular',
+  languagesInterests: 'Languages & Interests',
+  references: 'References',
+  personalDetails: 'Personal Details (DOB/Address)',
+  declaration: 'Signed Declaration'
+};
+
+function createEmptyState() {
+  return {
+    schemaVersion: '2.1',
+    lastModified: new Date().toISOString(),
+    profile: {
+      fullName: '', credentials: '', headline: '', email: '', phone: '', location: '',
+      photoDataUrl: '', signatureDataUrl: '', boldAuthorPattern: '', summary: '',
+      socials: { orcid: '', scholar: '', linkedin: '', researchgate: '', scopus: '', wos: '', github: '', website: '' },
+      metrics: { citations: '', hIndex: '', i10Index: '' },
+      personalDetails: { dob: '', maritalStatus: '', nationality: '', permanentAddress: '', languages: '', interests: '', declaration: '' }
+    },
+    settings: {
+      activePreset: 'intl-postdoc',
+      template: 'executive',
+      fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
+      accentColor: '#0f4c5c',
+      fontSizePt: 9.8,
+      lineHeight: 1.42,
+      marginMm: 13,
+      showPhoto: false,
+      showMetricsStrip: true,
+      showContributions: false,
+      showSocialUrls: false,
+      autoBoldAuthor: true,
+      atsStrictMode: false,
+      sectionVisibility: {
+        summary: true, education: true, experience: true, research: true,
+        publications: true, dataOutputs: true, grants: true, skills: true,
+        conferences: true, trainings: true, workshops: false, awards: true,
+        peerReview: true, service: true, memberships: true, extracurricular: false,
+        languagesInterests: true, references: true, personalDetails: false, declaration: false
+      }
+    },
+    items: {
+      education: [], experience: [], research: [], publications: [],
+      dataOutputs: [], grants: [], skills: [], conferences: [],
+      trainings: [], workshops: [], awards: [], peerReview: [],
+      service: [], memberships: [], extracurricular: [], references: []
+    },
+    proofMeta: {}, // { proofId: { id, name, mime, size, category, linkedSection, linkedItemId, pageMode, customPages, selected, order, updatedAt, driveFileId } }
+    applications: []
+  };
+}
+
+let state = createEmptyState();
+let activeSection = 'profile';
+let activeVaultFilter = 'all';
+let pendingProofTarget = null;
+let dbPromise = null;
+
+// Google Drive runtime state
+let googleTokenClient = null;
+let googleAccessToken = null;
+let driveFolderId = null;
+
+/* ---------------- IndexedDB Storage ---------------- */
+function openDB() {
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(STORE_STATE)) db.createObjectStore(STORE_STATE);
+      if (!db.objectStoreNames.contains(STORE_PROOFS)) db.createObjectStore(STORE_PROOFS);
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return dbPromise;
+}
+
+async function saveStateLocal(touchTime = true) {
+  if (touchTime) state.lastModified = new Date().toISOString();
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_STATE, 'readwrite');
+    tx.objectStore(STORE_STATE).put(state, 'master');
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function loadStateLocal() {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_STATE, 'readonly');
+    const req = tx.objectStore(STORE_STATE).get('master');
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function saveProofBlob(id, arrayBuffer) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_PROOFS, 'readwrite');
+    tx.objectStore(STORE_PROOFS).put(arrayBuffer, id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function getProofBlob(id) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_PROOFS, 'readonly');
+    const req = tx.objectStore(STORE_PROOFS).get(id);
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function deleteProofBlob(id) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_PROOFS, 'readwrite');
+    tx.objectStore(STORE_PROOFS).delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+/* ---------------- Utilities ---------------- */
+function uid(prefix = 'id') {
+  return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+}
+function todayStr() { return new Date().toISOString().slice(0, 10); }
+function esc(str) {
+  return String(str ?? '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+}
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 3200);
+}
+function formatBytes(bytes) {
+  if (!bytes) return '0 KB';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+}
+function boldAuthorHtml(text) {
+  let safe = esc(text);
+  if (!state.settings.autoBoldAuthor) return safe;
+  const pat = (state.profile.boldAuthorPattern || '').trim();
+  if (!pat) return safe;
+  const parts = pat.split('|').map(p => p.trim()).filter(Boolean);
+  for (const p of parts) {
+    const escapedPat = p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    safe = safe.replace(new RegExp(escapedPat, 'g'), '<strong>$&</strong>');
+  }
+  return safe;
+}
+function isVaultEmpty() {
+  const hasName = !!(state.profile.fullName || '').trim();
+  const totalItems = Object.values(state.items).reduce((a, arr) => a + (arr ? arr.length : 0), 0);
+  return !hasName && totalItems === 0;
+}
+
+/* ---------------- Navigation ---------------- */
+function switchTab(tabKey) {
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tabKey));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tabKey));
+  if (tabKey === 'builder') renderBuilder();
+  if (tabKey === 'vault') renderVault();
+  if (tabKey === 'audit') renderAuditAndApps();
+  if (tabKey === 'tracker') renderTracker();
+}
+document.querySelectorAll('.nav-tab').forEach(btn => {
+  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
+
+function dismissWelcome() {
+  document.getElementById('welcomeBanner').style.display = 'none';
+}
+
+/* ---------------- TAB 1: TRACKER & EDITOR ---------------- */
+function renderTracker() {
+  document.getElementById('welcomeBanner').style.display = isVaultEmpty() ? 'flex' : 'none';
+
+  // KPIs
+  let totalItems = 0, selectedItems = 0, attachedCount = 0;
+  for (const [sec, arr] of Object.entries(state.items)) {
+    if (!Array.isArray(arr)) continue;
+    for (const item of arr) {
+      totalItems++;
+      if (item.enabled !== false) selectedItems++;
+      if (item.proofId && state.proofMeta[item.proofId]) attachedCount++;
+    }
+  }
+  const totalProofs = Object.keys(state.proofMeta || {}).length;
+  const coverage = totalItems ? Math.round((attachedCount / totalItems) * 100) : 0;
+  const pubJournals = (state.items.publications || []).filter(p => p.pubType === 'journal').length;
+
+  document.getElementById('trackerKpis').innerHTML = `
+    <div class="kpi">
+      <div class="k-label">Tracked CV Entries</div>
+      <div class="k-val">${selectedItems} <span style="font-size:14px; color:var(--muted); font-weight:600;">/ ${totalItems} active</span></div>
+      <div class="k-sub">${pubJournals} journal papers • ${(state.items.experience || []).length} roles</div>
+    </div>
+    <div class="kpi">
+      <div class="k-label">Proof Vault Coverage</div>
+      <div class="k-val">${coverage}%</div>
+      <div class="k-sub">${totalProofs} uploaded proof file(s) ready to merge</div>
+    </div>
+    <div class="kpi">
+      <div class="k-label">Active Preset</div>
+      <div class="k-val" style="font-size:18px; margin-top:8px;">${esc(presetLabel(state.settings.activePreset))}</div>
+      <div class="k-sub">Template: ${esc(state.settings.template)}</div>
+    </div>
+    <div class="kpi">
+      <div class="k-label">Last Updated</div>
+      <div class="k-val" style="font-size:18px; margin-top:8px;">${esc((state.lastModified || '').slice(0, 10))}</div>
+      <div class="k-sub">${(state.applications || []).length} saved application snapshot(s)</div>
+    </div>
+  `;
+
+  // Sidebar
+  const sb = document.getElementById('sectionSidebar');
+  sb.innerHTML = SECTIONS_META.map(sec => {
+    let badge = '';
+    if (!sec.isProfile && !sec.isPersonal) {
+      const arr = state.items[sec.key] || [];
+      const en = arr.filter(x => x.enabled !== false).length;
+      badge = `<span class="pill">${en}/${arr.length}</span>`;
+    }
+    return `<button class="sec-btn ${activeSection === sec.key ? 'active' : ''}" onclick="selectSection('${sec.key}')">
+      <span>${esc(sec.label)}</span>${badge}
+    </button>`;
+  }).join('');
+
+  renderSectionEditor();
+}
+
+function selectSection(key) {
+  activeSection = key;
+  renderTracker();
+}
+
+function renderSectionEditor() {
+  const area = document.getElementById('sectionEditorArea');
+  const meta = SECTIONS_META.find(s => s.key === activeSection);
+  if (!meta) return;
+
+  if (meta.isProfile) {
+    const p = state.profile;
+    const soc = p.socials || {};
+    const met = p.metrics || {};
+    area.innerHTML = `
+      <div class="card-title"><span>Profile, Photo, Signature &amp; Academic Handles</span></div>
+      <div class="form-grid" style="margin-bottom:12px;">
+        <div><label class="field-label">Full Name</label><input type="text" value="${esc(p.fullName)}" oninput="updateProfile('fullName', this.value)" placeholder="e.g., Jane Doe"></div>
+        <div><label class="field-label">Credentials / Suffix</label><input type="text" value="${esc(p.credentials)}" oninput="updateProfile('credentials', this.value)" placeholder="e.g., Ph.D."></div>
+        <div><label class="field-label">Email Address</label><input type="email" value="${esc(p.email)}" oninput="updateProfile('email', this.value)" placeholder="name@example.com"></div>
+        <div><label class="field-label">Phone</label><input type="text" value="${esc(p.phone)}" oninput="updateProfile('phone', this.value)" placeholder="+91-XXXXXXXXXX"></div>
+        <div><label class="field-label">Location</label><input type="text" value="${esc(p.location)}" oninput="updateProfile('location', this.value)" placeholder="City, Country"></div>
+        <div><label class="field-label">Auto-Bold Citation Pattern (| separated)</label><input type="text" value="${esc(p.boldAuthorPattern)}" oninput="updateProfile('boldAuthorPattern', this.value)" placeholder="Surname, A.B.|Surname, AB"></div>
+      </div>
+      <div style="margin-bottom:12px;">
+        <label class="field-label">Professional Headline</label>
+        <input type="text" value="${esc(p.headline)}" oninput="updateProfile('headline', this.value)" placeholder="Current Role, Organization | Core Specialization">
+      </div>
+      <div style="margin-bottom:14px;">
+        <label class="field-label">Professional Summary</label>
+        <textarea rows="4" oninput="updateProfile('summary', this.value)">${esc(p.summary)}</textarea>
+      </div>
+
+      <div class="two-col" style="margin-bottom:14px;">
+        <div style="background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:12px;">
+          <label class="field-label">Profile Photograph (Optional — Toggleable per Preset)</label>
+          <div style="display:flex; align-items:center; gap:12px; margin-top:6px;">
+            ${p.photoDataUrl ? `<img src="${p.photoDataUrl}" style="width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid var(--primary);">` : `<div style="width:56px;height:56px;border-radius:50%;background:#e2e8f0;display:grid;place-items:center;font-size:11px;color:#64748b;">No Photo</div>`}
+            <div style="display:flex; flex-direction:column; gap:5px;">
+              <input type="file" accept="image/*" onchange="handleProfileImage(this, 'photoDataUrl')" style="font-size:12px; padding:4px;" />
+              ${p.photoDataUrl ? `<button class="btn btn-xs btn-danger" onclick="clearProfileImage('photoDataUrl')">Remove Photo</button>` : ''}
+            </div>
+          </div>
+        </div>
+        <div style="background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:12px;">
+          <label class="field-label">Scanned Signature (For Self-Attested Annexures &amp; Declaration)</label>
+          <div style="display:flex; align-items:center; gap:12px; margin-top:6px;">
+            ${p.signatureDataUrl ? `<img src="${p.signatureDataUrl}" style="height:44px;max-width:110px;object-fit:contain;border:1px solid #cbd5e1;background:#fff;padding:3px;">` : `<div style="width:90px;height:44px;border:1px dashed #cbd5e1;display:grid;place-items:center;font-size:11px;color:#64748b;">No Sign</div>`}
+            <div style="display:flex; flex-direction:column; gap:5px;">
+              <input type="file" accept="image/*" onchange="handleProfileImage(this, 'signatureDataUrl')" style="font-size:12px; padding:4px;" />
+              ${p.signatureDataUrl ? `<button class="btn btn-xs btn-danger" onclick="clearProfileImage('signatureDataUrl')">Remove Signature</button>` : ''}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <label class="field-label">Academic &amp; Social Media Handles</label>
+      <div class="form-grid" style="margin-bottom:14px;">
+        <div><label class="field-label">ORCID ID</label><input type="text" value="${esc(soc.orcid)}" oninput="updateSocial('orcid', this.value)" placeholder="0000-0000-0000-0000"></div>
+        <div><label class="field-label">Google Scholar URL</label><input type="url" value="${esc(soc.scholar)}" oninput="updateSocial('scholar', this.value)" placeholder="https://scholar.google.com/..."></div>
+        <div><label class="field-label">LinkedIn URL</label><input type="url" value="${esc(soc.linkedin)}" oninput="updateSocial('linkedin', this.value)" placeholder="https://linkedin.com/in/..."></div>
+        <div><label class="field-label">ResearchGate URL</label><input type="url" value="${esc(soc.researchgate)}" oninput="updateSocial('researchgate', this.value)" placeholder="https://www.researchgate.net/profile/..."></div>
+        <div><label class="field-label">Scopus Author URL / ID</label><input type="text" value="${esc(soc.scopus)}" oninput="updateSocial('scopus', this.value)" placeholder="Scopus URL or Author ID"></div>
+        <div><label class="field-label">Web of Science / Publons</label><input type="text" value="${esc(soc.wos)}" oninput="updateSocial('wos', this.value)" placeholder="ResearcherID or URL"></div>
+        <div><label class="field-label">GitHub / Code Repo</label><input type="url" value="${esc(soc.github)}" oninput="updateSocial('github', this.value)" placeholder="https://github.com/..."></div>
+        <div><label class="field-label">Personal Website</label><input type="url" value="${esc(soc.website)}" oninput="updateSocial('website', this.value)" placeholder="https://..."></div>
+      </div>
+
+      <label class="field-label">Optional Citation Metrics (Shown in Executive Academic Metrics Strip)</label>
+      <div class="form-grid">
+        <div><label class="field-label">Total Citations</label><input type="text" value="${esc(met.citations)}" oninput="updateMetric('citations', this.value)" placeholder="e.g., 145"></div>
+        <div><label class="field-label">h-index</label><input type="text" value="${esc(met.hIndex)}" oninput="updateMetric('hIndex', this.value)" placeholder="e.g., 6"></div>
+        <div><label class="field-label">i10-index</label><input type="text" value="${esc(met.i10Index)}" oninput="updateMetric('i10Index', this.value)" placeholder="e.g., 4"></div>
+      </div>
+    `;
+    return;
+  }
+
+  if (meta.isPersonal) {
+    const pd = state.profile.personalDetails || {};
+    area.innerHTML = `
+      <div class="card-title"><span>Languages, Interests, Personal Details &amp; Declaration</span></div>
+      <div class="form-grid" style="margin-bottom:12px;">
+        <div><label class="field-label">Date of Birth (India/Govt Presets Only)</label><input type="text" value="${esc(pd.dob)}" oninput="updatePersonal('dob', this.value)"></div>
+        <div><label class="field-label">Marital Status</label><input type="text" value="${esc(pd.maritalStatus)}" oninput="updatePersonal('maritalStatus', this.value)"></div>
+        <div><label class="field-label">Nationality</label><input type="text" value="${esc(pd.nationality)}" oninput="updatePersonal('nationality', this.value)"></div>
+      </div>
+      <div style="margin-bottom:12px;"><label class="field-label">Permanent Address</label><input type="text" value="${esc(pd.permanentAddress)}" oninput="updatePersonal('permanentAddress', this.value)"></div>
+      <div style="margin-bottom:12px;"><label class="field-label">Languages</label><input type="text" value="${esc(pd.languages)}" oninput="updatePersonal('languages', this.value)"></div>
+      <div style="margin-bottom:12px;"><label class="field-label">Interests</label><input type="text" value="${esc(pd.interests)}" oninput="updatePersonal('interests', this.value)"></div>
+      <div><label class="field-label">Declaration Text</label><textarea rows="3" oninput="updatePersonal('declaration', this.value)">${esc(pd.declaration)}</textarea></div>
+    `;
+    return;
+  }
+
+  const list = state.items[activeSection] || [];
+  let extraToolbar = '';
+  if (activeSection === 'publications') {
+    extraToolbar = `
+      <div style="background:#f8fafc; border:1px solid var(--border); border-radius:9px; padding:11px; margin-bottom:12px; display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+        <input type="text" id="doiFetchInput" placeholder="Paste DOI (e.g., 10.1016/j.example.2025.123456) to auto-fill new paper..." style="flex:1; min-width:240px;" />
+        <button class="btn btn-teal btn-sm" onclick="fetchPaperByDOI()">1-Click DOI Auto-Fill</button>
+        <button class="btn btn-sm" onclick="syncFromORCID()">Pull New Works from ORCID</button>
+      </div>
+    `;
+  }
+
+  area.innerHTML = `
+    <div class="card-title">
+      <span>${esc(meta.label)} <span class="pill">${list.length} entries</span></span>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn btn-xs" onclick="toggleAllInSection('${activeSection}', true)">Select All</button>
+        <button class="btn btn-xs" onclick="toggleAllInSection('${activeSection}', false)">Unselect All</button>
+        <button class="btn btn-primary btn-sm" onclick="openItemModal('${activeSection}', null)">+ Add Entry</button>
+      </div>
+    </div>
+    ${extraToolbar}
+    <div id="sectionItemsList">
+      ${list.length === 0 ? `<div style="text-align:center; padding:34px 16px; color:var(--muted); border:1px dashed #cbd5e1; border-radius:9px;">No entries yet in ${esc(meta.label)}. Click <strong>+ Add Entry</strong> or import your JSON backup.</div>` : list.map((item, idx) => renderTrackerItemRow(activeSection, item, idx)).join('')}
+    </div>
+  `;
+}
+
+function renderTrackerItemRow(sec, item, idx) {
+  const proof = item.proofId ? state.proofMeta[item.proofId] : null;
+  let title = '', sub = '', badges = [];
+
+  if (sec === 'education') {
+    title = item.degree; sub = `${item.institution} • ${item.period} ${item.score ? '• ' + item.score : ''}`;
+    if (item.category === 'school') badges.push('<span class="pill">School Exam</span>');
+  } else if (sec === 'experience') {
+    title = `${item.role} — ${item.org}`; sub = `${item.location ? item.location + ' • ' : ''}${item.period}`;
+  } else if (sec === 'research') {
+    title = `${item.level}: ${item.thesis}`; sub = item.institution;
+  } else if (sec === 'publications') {
+    title = item.citation;
+    sub = [item.doi, item.contribution ? 'Contribution: ' + item.contribution : ''].filter(Boolean).join(' | ');
+    badges.push(`<span class="pill">${esc(item.pubType)}</span>`);
+    if (item.role) badges.push(`<span class="pill">${esc(item.role)}</span>`);
+    if (item.impactFactor) badges.push(`<span class="pill pill-ok">IF ${esc(item.impactFactor)}</span>`);
+    if (item.naas) badges.push(`<span class="pill pill-ok">NAAS ${esc(item.naas)}</span>`);
+    if (item.quartile) badges.push(`<span class="pill pill-ok">${esc(item.quartile)}</span>`);
+  } else if (sec === 'dataOutputs') {
+    title = `${item.kind}: ${item.title}`; sub = `${item.identifier} (${item.year})`;
+  } else if (sec === 'grants') {
+    title = item.title; sub = `${item.funder} • ${item.year} ${item.amount ? '• ' + item.amount : ''}`;
+  } else if (sec === 'skills') {
+    title = item.category; sub = item.details;
+  } else if (sec === 'conferences') {
+    title = item.citation; sub = item.abstractId ? 'Abstract ID: ' + item.abstractId : '';
+    badges.push(`<span class="pill">${esc(item.confType)}</span>`);
+  } else if (sec === 'trainings' || sec === 'workshops') {
+    title = item.title; sub = `${item.org} • ${item.period}`;
+  } else if (sec === 'awards') {
+    title = item.title; sub = `${item.org} • ${item.year}`;
+  } else if (sec === 'peerReview') {
+    title = item.journal; sub = `${item.publisher} • ${item.period} • ${item.count}`;
+  } else if (sec === 'service') {
+    title = item.role; sub = `${item.org} • ${item.period}`;
+  } else if (sec === 'memberships') {
+    title = `${item.type} — ${item.org}`;
+  } else if (sec === 'extracurricular') {
+    title = item.title; sub = `${item.level} • ${item.year}`;
+  } else if (sec === 'references') {
+    title = `${item.name} (${item.relation})`; sub = `${item.title}, ${item.affiliation} • ${item.email}`;
+  }
+
+  const proofBadge = sec === 'references' ? '' : (
+    proof
+      ? `<span class="pill pill-ok">Proof: ${esc(proof.name)}</span>`
+      : `<span class="pill pill-warn">No Proof</span>`
+  );
+
+  let bulletsHtml = '';
+  if (sec === 'experience' && Array.isArray(item.bullets) && item.bullets.length) {
+    bulletsHtml = `<div class="bullet-list-edit">
+      ${item.bullets.map((b, bIdx) => `
+        <div class="bullet-row">
+          <input type="checkbox" ${b.enabled !== false ? 'checked' : ''} onchange="toggleExpBullet('${item.id}', ${bIdx}, this.checked)" title="Include this bullet in CV" />
+          <span style="flex:1; ${b.enabled === false ? 'color:var(--muted); text-decoration:line-through;' : ''}">${esc(b.text)}</span>
+        </div>
+      `).join('')}
+    </div>`;
+  }
+
+  return `
+    <div class="item-row ${item.enabled === false ? 'disabled-item' : ''}">
+      <div class="item-head">
+        <div class="item-left">
+          <input type="checkbox" ${item.enabled !== false ? 'checked' : ''} onchange="toggleItem('${sec}', '${item.id}', this.checked)" />
+          <div style="flex:1;">
+            <div class="item-title">${sec === 'publications' || sec === 'conferences' ? boldAuthorHtml(title) : esc(title)}</div>
+            ${sub ? `<div class="item-sub">${esc(sub)}</div>` : ''}
+            <div class="item-meta">
+              ${badges.join('')}
+              ${proofBadge}
+              <span>Updated: ${esc(item.updatedAt || todayStr())}</span>
+            </div>
+          </div>
+        </div>
+        <div class="item-actions">
+          ${sec !== 'references' ? `<button class="btn btn-xs" onclick="triggerInlineProof('${sec}', '${item.id}')">${proof ? 'Replace Proof' : '+ Proof'}</button>` : ''}
+          <button class="btn btn-xs" onclick="moveItem('${sec}', ${idx}, -1)" title="Move up">↑</button>
+          <button class="btn btn-xs" onclick="moveItem('${sec}', ${idx}, 1)" title="Move down">↓</button>
+          <button class="btn btn-xs" onclick="openItemModal('${sec}', '${item.id}')">Edit</button>
+          <button class="btn btn-xs btn-danger" onclick="deleteItem('${sec}', '${item.id}')">Del</button>
+        </div>
+      </div>
+      ${bulletsHtml}
+    </div>
+  `;
+}
+
+/* Profile & Item Mutations */
+function updateProfile(field, val) { state.profile[field] = val; saveStateLocal(); }
+function updateSocial(field, val) { state.profile.socials[field] = val; saveStateLocal(); }
+function updateMetric(field, val) { state.profile.metrics[field] = val; saveStateLocal(); }
+function updatePersonal(field, val) { state.profile.personalDetails[field] = val; saveStateLocal(); }
+
+function handleProfileImage(input, field) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    state.profile[field] = reader.result;
+    saveStateLocal();
+    renderSectionEditor();
+    showToast(field === 'photoDataUrl' ? 'Profile photo updated' : 'Signature image saved');
+  };
+  reader.readAsDataURL(file);
+}
+function clearProfileImage(field) {
+  state.profile[field] = '';
+  saveStateLocal();
+  renderSectionEditor();
+}
+
+function toggleItem(sec, id, checked) {
+  const item = (state.items[sec] || []).find(x => x.id === id);
+  if (item) { item.enabled = checked; saveStateLocal(); renderTracker(); }
+}
+function toggleExpBullet(expId, bIdx, checked) {
+  const item = (state.items.experience || []).find(x => x.id === expId);
+  if (item && item.bullets[bIdx]) {
+    item.bullets[bIdx].enabled = checked;
+    item.updatedAt = todayStr();
+    saveStateLocal();
+    renderSectionEditor();
+  }
+}
+function toggleAllInSection(sec, val) {
+  (state.items[sec] || []).forEach(x => x.enabled = val);
+  saveStateLocal();
+  renderTracker();
+}
+function moveItem(sec, idx, dir) {
+  const arr = state.items[sec];
+  const target = idx + dir;
+  if (!arr || target < 0 || target >= arr.length) return;
+  [arr[idx], arr[target]] = [arr[target], arr[idx]];
+  saveStateLocal();
+  renderSectionEditor();
+}
+function deleteItem(sec, id) {
+  if (!confirm('Delete this CV entry?')) return;
+  state.items[sec] = (state.items[sec] || []).filter(x => x.id !== id);
+  saveStateLocal();
+  renderTracker();
+  showToast('Entry deleted');
+}
+
+/* Modal Add / Edit Form */
+function openItemModal(sec, id) {
+  const arr = state.items[sec] || [];
+  const existing = id ? arr.find(x => x.id === id) : null;
+  document.getElementById('modalTitle').textContent = (existing ? 'Edit ' : 'Add ') + (SECTIONS_META.find(s => s.key === sec)?.label || sec);
+
+  const fieldsBySec = {
+    education: [
+      { k: 'degree', l: 'Degree / Qualification' }, { k: 'institution', l: 'Institution / Board' },
+      { k: 'period', l: 'Period / Year' }, { k: 'score', l: 'Grade / Percentage / Rank' },
+      { k: 'category', l: 'Category', type: 'select', opts: ['higher', 'school'] },
+      { k: 'details', l: 'Additional Details (Certificate No., Honors)', type: 'textarea' }
+    ],
+    experience: [
+      { k: 'role', l: 'Job Title / Designation' }, { k: 'org', l: 'Organization / Institute' },
+      { k: 'location', l: 'Location' }, { k: 'period', l: 'Period (e.g., Jun 2026 – Present)' },
+      { k: 'bulletsText', l: 'Achievement Bullets (one per line)', type: 'textarea' }
+    ],
+    research: [
+      { k: 'level', l: 'Research Level (e.g., Doctoral Research)' }, { k: 'institution', l: 'Institution' },
+      { k: 'thesis', l: 'Thesis / Project Title' },
+      { k: 'description', l: 'Summary & Methods', type: 'textarea' },
+      { k: 'highlightsText', l: 'Key Highlights (one per line)', type: 'textarea' }
+    ],
+    publications: [
+      { k: 'pubType', l: 'Publication Type', type: 'select', opts: ['journal', 'chapter', 'book', 'popular'] },
+      { k: 'year', l: 'Year', type: 'number' },
+      { k: 'role', l: 'Author Role', type: 'select', opts: ['First Author', 'Corresponding Author', 'Co-Author'] },
+      { k: 'citation', l: 'Full Formatted Citation', type: 'textarea' },
+      { k: 'doi', l: 'DOI / URL' },
+      { k: 'impactFactor', l: 'Journal Impact Factor (JCR)' },
+      { k: 'naas', l: 'NAAS Rating (India ICAR)' },
+      { k: 'quartile', l: 'Quartile (Q1/Q2/Q3/Q4)' },
+      { k: 'contribution', l: 'Author Contribution Note (Optional / Toggleable)', type: 'textarea' }
+    ],
+    dataOutputs: [
+      { k: 'kind', l: 'Type (Copyright / GenBank / Dataset / Software)' }, { k: 'title', l: 'Title' },
+      { k: 'identifier', l: 'Accession / Diary / Registration Number' }, { k: 'year', l: 'Year' },
+      { k: 'details', l: 'Details', type: 'textarea' }
+    ],
+    grants: [
+      { k: 'title', l: 'Grant / Fellowship / Travel Award Title' }, { k: 'funder', l: 'Funding Agency / Institution' },
+      { k: 'year', l: 'Year / Period' }, { k: 'amount', l: 'Amount / Duration' },
+      { k: 'details', l: 'Details', type: 'textarea' }
+    ],
+    skills: [
+      { k: 'category', l: 'Skill Category' }, { k: 'details', l: 'Skills & Tools', type: 'textarea' }
+    ],
+    conferences: [
+      { k: 'confType', l: 'Presentation Type', type: 'select', opts: ['oral', 'poster', 'coauthored'] },
+      { k: 'year', l: 'Year' }, { k: 'abstractId', l: 'Abstract ID' },
+      { k: 'citation', l: 'Full Citation & Conference Details', type: 'textarea' }
+    ],
+    trainings: [
+      { k: 'title', l: 'Training / Internship Title' }, { k: 'org', l: 'Host Institution / Mentor' },
+      { k: 'period', l: 'Dates / Duration' }, { k: 'details', l: 'Key Methods / Outcomes', type: 'textarea' }
+    ],
+    workshops: [
+      { k: 'title', l: 'Conference / Workshop / Seminar Name' }, { k: 'org', l: 'Organizer & Location' },
+      { k: 'period', l: 'Dates' }
+    ],
+    awards: [
+      { k: 'title', l: 'Award / Honour Title' }, { k: 'org', l: 'Awarding Body' },
+      { k: 'year', l: 'Year' }, { k: 'details', l: 'Details', type: 'textarea' }
+    ],
+    peerReview: [
+      { k: 'journal', l: 'Journal Name' }, { k: 'publisher', l: 'Publisher / System' },
+      { k: 'period', l: 'Period' }, { k: 'count', l: 'Role / Reviews Completed' }
+    ],
+    service: [
+      { k: 'role', l: 'Position / Role' }, { k: 'org', l: 'Institution / Committee' },
+      { k: 'period', l: 'Period' }, { k: 'details', l: 'Details', type: 'textarea' }
+    ],
+    memberships: [
+      { k: 'type', l: 'Membership Type (Lifetime / Student / Professional)' }, { k: 'org', l: 'Society / Organization' }
+    ],
+    extracurricular: [
+      { k: 'title', l: 'Activity / Achievement' }, { k: 'level', l: 'Level (National / University / College)' }, { k: 'year', l: 'Year / Dates' }
+    ],
+    references: [
+      { k: 'name', l: 'Full Name' }, { k: 'relation', l: 'Relationship (e.g., Ph.D. Advisor, Employer)' },
+      { k: 'title', l: 'Designation' }, { k: 'affiliation', l: 'Department & Institution Address' },
+      { k: 'email', l: 'Email Address' }, { k: 'phone', l: 'Phone (Optional)' }
+    ]
+  };
+
+  const fields = fieldsBySec[sec] || [];
+  const formHtml = fields.map(f => {
+    let val = existing ? (existing[f.k] ?? '') : '';
+    if (f.k === 'bulletsText' && existing) val = (existing.bullets || []).map(b => b.text).join('\n');
+    if (f.k === 'highlightsText' && existing) val = (existing.highlights || []).join('\n');
+
+    if (f.type === 'select') {
+      return `<div style="margin-bottom:10px;"><label class="field-label">${esc(f.l)}</label>
+        <select id="mf_${f.k}">${f.opts.map(o => `<option value="${esc(o)}" ${val === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`;
+    }
+    if (f.type === 'textarea') {
+      return `<div style="margin-bottom:10px;"><label class="field-label">${esc(f.l)}</label>
+        <textarea id="mf_${f.k}" rows="3">${esc(val)}</textarea></div>`;
+    }
+    return `<div style="margin-bottom:10px;"><label class="field-label">${esc(f.l)}</label>
+      <input type="${f.type || 'text'}" id="mf_${f.k}" value="${esc(val)}" /></div>`;
+  }).join('');
+
+  document.getElementById('modalBody').innerHTML = `
+    <form id="itemModalForm">
+      ${formHtml}
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+        <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Entry</button>
+      </div>
+    </form>
+  `;
+  document.getElementById('itemModalForm').onsubmit = (e) => {
+    e.preventDefault();
+    const obj = existing ? { ...existing } : { id: uid(sec.slice(0, 3)), enabled: true, proofId: null };
+    fields.forEach(f => {
+      const v = document.getElementById('mf_' + f.k).value.trim();
+      if (f.k === 'bulletsText') {
+        const oldBullets = existing?.bullets || [];
+        obj.bullets = v.split('\n').map(s => s.trim()).filter(Boolean).map((text, i) => ({
+          id: oldBullets[i]?.id || uid('b'),
+          enabled: oldBullets[i] ? oldBullets[i].enabled : true,
+          text
+        }));
+      } else if (f.k === 'highlightsText') {
+        obj.highlights = v.split('\n').map(s => s.trim()).filter(Boolean);
+      } else if (f.type === 'number') {
+        obj[f.k] = v ? parseInt(v, 10) : '';
+      } else {
+        obj[f.k] = v;
+      }
+    });
+    obj.updatedAt = todayStr();
+    if (existing) {
+      const idx = state.items[sec].findIndex(x => x.id === existing.id);
+      state.items[sec][idx] = obj;
+    } else {
+      state.items[sec].unshift(obj);
+    }
+    saveStateLocal();
+    closeModal();
+    renderTracker();
+    showToast('Entry saved');
+  };
+  document.getElementById('editModal').classList.add('open');
+}
+
+function closeModal() { document.getElementById('editModal').classList.remove('open'); }
+
+/* ---------------- Crossref DOI Auto-Fill & ORCID Sync ---------------- */
+async function fetchPaperByDOI() {
+  let raw = document.getElementById('doiFetchInput').value.trim();
+  if (!raw) return showToast('Paste a DOI first');
+  const doi = raw.replace(/^https?:\/\/(dx\.)?doi\.org\//i, '').trim();
+  showToast('Fetching metadata from Crossref...');
+  try {
+    const res = await fetch('https://api.crossref.org/works/' + encodeURIComponent(doi));
+    if (!res.ok) throw new Error('DOI not found');
+    const data = (await res.json()).message;
+    const authors = (data.author || []).map(a => {
+      const init = (a.given || '').split(/\s+/).filter(Boolean).map(w => w[0].toUpperCase() + '.').join('');
+      return `${a.family || ''}, ${init}`.trim();
+    }).join(', ');
+    const year = data.issued?.['date-parts']?.[0]?.[0] || new Date().getFullYear();
+    const title = (data.title || ['Untitled'])[0];
+    const journal = (data['container-title'] || [''])[0];
+    const vol = data.volume ? `${data.volume}` : '';
+    const issue = data.issue ? `(${data.issue})` : '';
+    const pages = data.page ? `, ${data.page}` : '';
+    const citation = `${authors}, ${year}. ${title}. ${journal}${vol ? ', ' + vol + issue : ''}${pages}.`;
+    state.items.publications.unshift({
+      id: uid('pub'), enabled: true, pubType: 'journal', year, role: 'Co-Author',
+      citation, doi: 'https://doi.org/' + doi, impactFactor: '', naas: '', quartile: '', contribution: '',
+      updatedAt: todayStr(), proofId: null
+    });
+    document.getElementById('doiFetchInput').value = '';
+    saveStateLocal();
+    renderTracker();
+    showToast('Added paper via Crossref DOI!');
+  } catch (err) {
+    showToast('Crossref fetch failed: ' + err.message);
+  }
+}
+
+async function syncFromORCID() {
+  const orcid = (state.profile.socials?.orcid || '').trim();
+  if (!orcid) return showToast('Enter your ORCID ID under Profile first');
+  showToast('Checking public ORCID works...');
+  try {
+    const res = await fetch(`https://pub.orcid.org/v3.0/${encodeURIComponent(orcid)}/works`, {
+      headers: { Accept: 'application/json' }
+    });
+    if (!res.ok) throw new Error('ORCID lookup failed');
+    const data = await res.json();
+    const existingDois = new Set((state.items.publications || []).map(p => (p.doi || '').toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//, '').trim()).filter(Boolean));
+    let added = 0;
+    for (const grp of (data.group || [])) {
+      const sum = grp['work-summary']?.[0];
+      if (!sum) continue;
+      const extIds = sum['external-ids']?.['external-id'] || [];
+      const doiObj = extIds.find(e => e['external-id-type'] === 'doi');
+      const doiVal = doiObj ? doiObj['external-id-value'].trim() : '';
+      if (doiVal && existingDois.has(doiVal.toLowerCase())) continue;
+      const title = sum.title?.title?.value || 'Untitled Work';
+      const journal = sum['journal-title']?.value || '';
+      const year = parseInt(sum['publication-date']?.year?.value || new Date().getFullYear(), 10);
+      // Skip if title already exists roughly
+      const normTitle = title.toLowerCase().slice(0, 45);
+      if (state.items.publications.some(p => p.citation.toLowerCase().includes(normTitle))) continue;
+      state.items.publications.unshift({
+        id: uid('pub'), enabled: true, pubType: 'journal', year, role: 'Co-Author',
+        citation: `${title}. ${journal ? journal + ', ' : ''}${year}.`,
+        doi: doiVal ? 'https://doi.org/' + doiVal : '',
+        impactFactor: '', naas: '', quartile: '', contribution: '',
+        updatedAt: todayStr(), proofId: null
+      });
+      added++;
+    }
+    saveStateLocal();
+    renderTracker();
+    showToast(added ? `Imported ${added} new work(s) from ORCID` : 'Your publication list is already up to date with ORCID');
+  } catch (err) {
+    showToast('ORCID sync error: ' + err.message);
+  }
+}
+
+/* ---------------- TAB 2: LIVE CV BUILDER & PRESETS ---------------- */
+function presetLabel(p) {
+  return {
+    'intl-postdoc': 'Intl Postdoc (US/EU)',
+    'india-icar': 'India Academic / ICAR',
+    'industry-pm': 'Industry / R&D PM',
+    'ats-strict': 'ATS Strict Plain'
+  }[p] || p;
+}
+
+function applyPreset(presetKey) {
+  const s = state.settings;
+  const v = s.sectionVisibility;
+  s.activePreset = presetKey;
+
+  if (presetKey === 'intl-postdoc') {
+    s.template = 'executive'; s.showPhoto = false; s.showMetricsStrip = true;
+    s.showContributions = false; s.atsStrictMode = false;
+    Object.assign(v, {
+      summary: true, education: true, experience: true, research: true, publications: true,
+      dataOutputs: true, grants: true, skills: true, conferences: true, trainings: true,
+      workshops: false, awards: true, peerReview: true, service: true, memberships: true,
+      extracurricular: false, languagesInterests: true, references: true, personalDetails: false, declaration: false
+    });
+    (state.items.education || []).forEach(e => { if (e.category === 'school') e.enabled = false; else e.enabled = true; });
+  } else if (presetKey === 'india-icar') {
+    s.template = 'classic'; s.showPhoto = true; s.showMetricsStrip = true;
+    s.showContributions = true; s.atsStrictMode = false;
+    Object.assign(v, {
+      summary: true, education: true, experience: true, research: true, publications: true,
+      dataOutputs: true, grants: true, skills: true, conferences: true, trainings: true,
+      workshops: true, awards: true, peerReview: true, service: true, memberships: true,
+      extracurricular: true, languagesInterests: true, references: true, personalDetails: true, declaration: true
+    });
+    (state.items.education || []).forEach(e => e.enabled = true);
+  } else if (presetKey === 'industry-pm') {
+    s.template = 'executive'; s.showPhoto = false; s.showMetricsStrip = true;
+    s.showContributions = false; s.atsStrictMode = false;
+    Object.assign(v, {
+      summary: true, education: true, experience: true, research: true, publications: true,
+      dataOutputs: false, grants: true, skills: true, conferences: false, trainings: false,
+      workshops: false, awards: true, peerReview: false, service: false, memberships: false,
+      extracurricular: false, languagesInterests: false, references: false, personalDetails: false, declaration: false
+    });
+    (state.items.education || []).forEach(e => e.enabled = e.category !== 'school');
+  } else if (presetKey === 'ats-strict') {
+    s.template = 'ats'; s.showPhoto = false; s.showMetricsStrip = false;
+    s.showContributions = false; s.atsStrictMode = true;
+    Object.assign(v, {
+      summary: true, education: true, experience: true, research: true, publications: true,
+      dataOutputs: true, grants: true, skills: true, conferences: true, trainings: true,
+      workshops: false, awards: true, peerReview: true, service: true, memberships: true,
+      extracurricular: false, languagesInterests: true, references: true, personalDetails: false, declaration: false
+    });
+    (state.items.education || []).forEach(e => e.enabled = e.category !== 'school');
+  }
+
+  saveStateLocal();
+  renderBuilder();
+  showToast('Applied preset: ' + presetLabel(presetKey));
+}
+
+function updateSetting(key, val) {
+  state.settings[key] = val;
+  saveStateLocal();
+  renderBuilder();
+}
+function toggleSectionVisibility(key, val) {
+  state.settings.sectionVisibility[key] = val;
+  saveStateLocal();
+  renderCVPreview();
+}
+
+function renderBuilder() {
+  const s = state.settings;
+  document.getElementById('activePresetBadge').textContent = presetLabel(s.activePreset);
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === s.activePreset));
+
+  document.getElementById('ctrlTemplate').value = s.template;
+  document.getElementById('ctrlFont').value = s.fontFamily;
+  document.getElementById('ctrlSize').value = s.fontSizePt;
+  document.getElementById('lblSize').textContent = s.fontSizePt;
+  document.getElementById('ctrlLh').value = s.lineHeight;
+  document.getElementById('lblLh').textContent = s.lineHeight;
+  document.getElementById('ctrlMargin').value = s.marginMm;
+  document.getElementById('lblMargin').textContent = s.marginMm;
+
+  document.getElementById('chkPhoto').checked = !!s.showPhoto;
+  document.getElementById('chkMetrics').checked = !!s.showMetricsStrip;
+  document.getElementById('chkBoldAuthor').checked = !!s.autoBoldAuthor;
+  document.getElementById('chkContribs').checked = !!s.showContributions;
+  document.getElementById('chkSocialUrls').checked = !!s.showSocialUrls;
+  document.getElementById('chkAtsStrict').checked = !!s.atsStrictMode;
+
+  // Color Swatches
+  document.getElementById('colorSwatches').innerHTML = ACCENT_SWATCHES.map(sw =>
+    `<div class="swatch ${s.accentColor === sw.hex ? 'active' : ''}" style="background:${sw.hex}" title="${sw.name}" onclick="updateSetting('accentColor','${sw.hex}')"></div>`
+  ).join('') + `<input type="color" value="${esc(s.accentColor)}" onchange="updateSetting('accentColor', this.value)" style="width:28px;height:26px;padding:0;border:none;cursor:pointer;" title="Custom Color" />`;
+
+  // Section visibility checkboxes
+  document.getElementById('sectionToggleList').innerHTML = Object.entries(CV_VISIBILITY_LABELS).map(([k, lbl]) => `
+    <div class="toggle-row">
+      <span>${esc(lbl)}</span>
+      <input type="checkbox" ${s.sectionVisibility[k] ? 'checked' : ''} onchange="toggleSectionVisibility('${k}', this.checked)" />
+    </div>
+  `).join('');
+
+  renderCVPreview();
+}
+
+function buildSocialLinksHtml() {
+  const soc = state.profile.socials || {};
+  const full = state.settings.showSocialUrls;
+  const items = [];
+  if (soc.orcid) items.push(`<a href="https://orcid.org/${esc(soc.orcid)}" target="_blank">ORCID: ${esc(soc.orcid)}</a>`);
+  if (soc.scholar) items.push(`<a href="${esc(soc.scholar)}" target="_blank">${full ? esc(soc.scholar) : 'Google Scholar'}</a>`);
+  if (soc.linkedin) items.push(`<a href="${esc(soc.linkedin)}" target="_blank">${full ? esc(soc.linkedin) : 'LinkedIn'}</a>`);
+  if (soc.researchgate) items.push(`<a href="${esc(soc.researchgate)}" target="_blank">${full ? esc(soc.researchgate) : 'ResearchGate'}</a>`);
+  if (soc.scopus) items.push(`<span>Scopus: ${esc(soc.scopus)}</span>`);
+  if (soc.wos) items.push(`<span>WoS: ${esc(soc.wos)}</span>`);
+  if (soc.github) items.push(`<a href="${esc(soc.github)}" target="_blank">${full ? esc(soc.github) : 'GitHub'}</a>`);
+  if (soc.website) items.push(`<a href="${esc(soc.website)}" target="_blank">${full ? esc(soc.website) : 'Website'}</a>`);
+  return items.join(' • ');
+}
+
+function renderCVPreview() {
+  const sheet = document.getElementById('cv-sheet');
+  const s = state.settings;
+  const v = s.sectionVisibility;
+  const p = state.profile;
+
+  sheet.style.setProperty('--cv-accent', s.atsStrictMode ? '#111827' : s.accentColor);
+  sheet.style.setProperty('--cv-font', s.atsStrictMode ? 'Arial, Helvetica, sans-serif' : s.fontFamily);
+  sheet.style.setProperty('--cv-size', s.fontSizePt + 'pt');
+  sheet.style.setProperty('--cv-lh', s.lineHeight);
+  sheet.style.setProperty('--cv-margin', s.marginMm + 'mm');
+
+  sheet.className = `tpl-${s.atsStrictMode ? 'ats' : s.template} ${s.atsStrictMode ? 'ats-strict' : ''}`;
+
+  const contactBits = [p.email, p.phone, p.location].filter(Boolean).map(esc).join('  |  ');
+  const socialsHtml = buildSocialLinksHtml();
+  const photoHtml = (s.showPhoto && !s.atsStrictMode && p.photoDataUrl) ? `<img src="${p.photoDataUrl}" class="cv-photo" alt="Profile Photo" />` : '';
+
+  const headerHtml = `
+    <header class="cv-header">
+      <div style="flex:1;">
+        <div class="cv-name">${esc(p.fullName || 'Your Name')}${p.credentials ? `, <span class="cv-cred">${esc(p.credentials)}</span>` : ''}</div>
+        ${p.headline ? `<div class="cv-headline">${esc(p.headline)}</div>` : ''}
+        ${contactBits ? `<div class="cv-contact">${contactBits}</div>` : ''}
+        ${socialsHtml ? `<div class="cv-socials">${socialsHtml}</div>` : ''}
+      </div>
+      ${photoHtml}
+    </header>
+  `;
+
+  // Academic Impact Strip
+  const activePubs = (state.items.publications || []).filter(x => x.enabled !== false);
+  const journalPubs = activePubs.filter(x => x.pubType === 'journal');
+  const firstAuthorCount = journalPubs.filter(x => (x.role || '').toLowerCase().includes('first')).length;
+  const bookChapCount = activePubs.filter(x => x.pubType === 'book' || x.pubType === 'chapter').length;
+  const activeConfs = (state.items.conferences || []).filter(x => x.enabled !== false).length;
+
+  let metricsHtml = '';
+  if (s.showMetricsStrip && !s.atsStrictMode && journalPubs.length > 0) {
+    const m = p.metrics || {};
+    metricsHtml = `
+      <div class="cv-metrics-strip">
+        <div class="cv-metric"><strong>${journalPubs.length}</strong><span>Peer-Reviewed Papers</span></div>
+        <div class="cv-metric"><strong>${firstAuthorCount}</strong><span>First-Author Papers</span></div>
+        <div class="cv-metric"><strong>${bookChapCount}</strong><span>Books &amp; Chapters</span></div>
+        <div class="cv-metric"><strong>${activeConfs}</strong><span>Conference Abstracts</span></div>
+        ${m.citations ? `<div class="cv-metric"><strong>${esc(m.citations)}</strong><span>Citations</span></div>` : ''}
+        ${m.hIndex ? `<div class="cv-metric"><strong>${esc(m.hIndex)}</strong><span>h-index</span></div>` : ''}
+      </div>
+    `;
+  }
+
+  // Helper to build each CV section
+  const secBlocks = {};
+
+  if (v.summary && p.summary) {
+    secBlocks.summary = `<section class="cv-sec"><h2 class="cv-sec-title">Professional Summary</h2><div>${esc(p.summary)}</div></section>`;
+  }
+
+  const edu = (state.items.education || []).filter(x => x.enabled !== false);
+  if (v.education && edu.length) {
+    secBlocks.education = `<section class="cv-sec"><h2 class="cv-sec-title">Education &amp; Academic Qualifications</h2>
+      ${edu.map(e => `<div class="cv-entry">
+        <div class="cv-entry-top"><span class="cv-entry-title">${esc(e.degree)}</span><span class="cv-entry-date">${esc(e.period)}</span></div>
+        <div class="cv-entry-org">${esc(e.institution)}${e.score ? ' — <strong>' + esc(e.score) + '</strong>' : ''}</div>
+        ${e.details ? `<div style="font-size:8.8pt; color:#475569;">${esc(e.details)}</div>` : ''}
+      </div>`).join('')}
+    </section>`;
+  }
+
+  const exp = (state.items.experience || []).filter(x => x.enabled !== false);
+  if (v.experience && exp.length) {
+    secBlocks.experience = `<section class="cv-sec"><h2 class="cv-sec-title">Work Experience</h2>
+      ${exp.map(e => {
+        const bullets = (e.bullets || []).filter(b => b.enabled !== false);
+        return `<div class="cv-entry">
+          <div class="cv-entry-top"><span class="cv-entry-title">${esc(e.role)}</span><span class="cv-entry-date">${esc(e.period)}</span></div>
+          <div class="cv-entry-org">${esc(e.org)}${e.location ? ', ' + esc(e.location) : ''}</div>
+          ${bullets.length ? `<ul class="cv-ul">${bullets.map(b => `<li>${esc(b.text)}</li>`).join('')}</ul>` : ''}
+        </div>`;
+      }).join('')}
+    </section>`;
+  }
+
+  const res = (state.items.research || []).filter(x => x.enabled !== false);
+  if (v.research && res.length) {
+    secBlocks.research = `<section class="cv-sec"><h2 class="cv-sec-title">Research Experience</h2>
+      ${res.map(r => `<div class="cv-entry">
+        <div class="cv-entry-top"><span class="cv-entry-title">${esc(r.level)}</span><span class="cv-entry-date">${esc(r.institution)}</span></div>
+        <div style="font-weight:600; font-size:9.2pt; margin:1px 0 2px;">Thesis: ${esc(r.thesis)}</div>
+        <div>${esc(r.description)}</div>
+        ${(r.highlights || []).length ? `<ul class="cv-ul">${r.highlights.map(h => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}
+      </div>`).join('')}
+    </section>`;
+  }
+
+  if (v.publications && activePubs.length) {
+    const jList = activePubs.filter(x => x.pubType === 'journal');
+    const bList = activePubs.filter(x => x.pubType === 'book' || x.pubType === 'chapter');
+    const popList = activePubs.filter(x => x.pubType === 'popular');
+    const renderPubLi = (pub) => {
+      const badges = [];
+      if (pub.impactFactor) badges.push(`IF: ${pub.impactFactor}`);
+      if (pub.naas) badges.push(`NAAS: ${pub.naas}`);
+      if (pub.quartile) badges.push(pub.quartile);
+      const badgeHtml = badges.length ? badges.map(b => `<span class="cv-badge">${esc(b)}</span>`).join('') : '';
+      const doiHtml = pub.doi ? ` <a href="${esc(pub.doi)}" target="_blank" style="color:var(--cv-accent);">${esc(pub.doi)}</a>` : '';
+      const contribHtml = (s.showContributions && pub.contribution) ? `<span class="cv-contrib"><em>Contribution:</em> ${esc(pub.contribution)}</span>` : '';
+      return `<li>${boldAuthorHtml(pub.citation)}${doiHtml}${badgeHtml}${contribHtml}</li>`;
+    };
+    secBlocks.publications = `<section class="cv-sec"><h2 class="cv-sec-title">Publications</h2>
+      <div style="font-size:8.8pt; color:#475569; margin-bottom:5px;">
+        Total selected: <strong>${jList.length}</strong> peer-reviewed research papers (${firstAuthorCount} first-author), <strong>${bList.length}</strong> books/chapters, <strong>${popList.length}</strong> popular articles.
+      </div>
+      ${jList.length ? `<div class="cv-sub-title">Peer-Reviewed Research Papers (${jList.length})</div><ol class="cv-ol">${jList.map(renderPubLi).join('')}</ol>` : ''}
+      ${bList.length ? `<div class="cv-sub-title">Books &amp; Book Chapters (${bList.length})</div><ol class="cv-ol">${bList.map(renderPubLi).join('')}</ol>` : ''}
+      ${popList.length ? `<div class="cv-sub-title">Popular Articles &amp; Short Communications (${popList.length})</div><ol class="cv-ol">${popList.map(renderPubLi).join('')}</ol>` : ''}
+    </section>`;
+  }
+
+  const dOut = (state.items.dataOutputs || []).filter(x => x.enabled !== false);
+  if (v.dataOutputs && dOut.length) {
+    secBlocks.dataOutputs = `<section class="cv-sec"><h2 class="cv-sec-title">Data Deposits, Sequences &amp; Intellectual Property</h2>
+      <ul class="cv-ul">${dOut.map(d => `<li><strong>${esc(d.kind)}:</strong> ${esc(d.title)}. <em>${esc(d.identifier)}</em> (${esc(d.year)}). ${esc(d.details)}</li>`).join('')}</ul>
+    </section>`;
+  }
+
+  const grt = (state.items.grants || []).filter(x => x.enabled !== false);
+  if (v.grants && grt.length) {
+    secBlocks.grants = `<section class="cv-sec"><h2 class="cv-sec-title">Grants, Fellowships &amp; Travel Funding</h2>
+      ${grt.map(g => `<div class="cv-entry">
+        <div class="cv-entry-top"><span class="cv-entry-title">${esc(g.title)}</span><span class="cv-entry-date">${esc(g.year)}</span></div>
+        <div class="cv-entry-org">${esc(g.funder)}${g.amount ? ' • ' + esc(g.amount) : ''}</div>
+        ${g.details ? `<div>${esc(g.details)}</div>` : ''}
+      </div>`).join('')}
+    </section>`;
+  }
+
+  const sk = (state.items.skills || []).filter(x => x.enabled !== false);
+  if (v.skills && sk.length) {
+    secBlocks.skills = `<section class="cv-sec"><h2 class="cv-sec-title">Technical Skills &amp; Core Competencies</h2>
+      <ul class="cv-ul">${sk.map(x => `<li><strong>${esc(x.category)}:</strong> ${esc(x.details)}</li>`).join('')}</ul>
+    </section>`;
+  }
+
+  const confs = (state.items.conferences || []).filter(x => x.enabled !== false);
+  if (v.conferences && confs.length) {
+    const pres = confs.filter(c => c.confType !== 'coauthored');
+    const co = confs.filter(c => c.confType === 'coauthored');
+    secBlocks.conferences = `<section class="cv-sec"><h2 class="cv-sec-title">Conference Presentations &amp; Abstracts</h2>
+      ${pres.length ? `<div class="cv-sub-title">Presented (Oral &amp; Poster)</div><ol class="cv-ol">${pres.map(c => `<li><strong>${c.confType === 'oral' ? 'Oral.' : 'Poster.'}</strong> ${boldAuthorHtml(c.citation)}${c.abstractId ? ' <em>Abstract ID: ' + esc(c.abstractId) + '</em>.' : ''}</li>`).join('')}</ol>` : ''}
+      ${co.length ? `<div class="cv-sub-title">Co-Authored Abstracts</div><ol class="cv-ol">${co.map(c => `<li>${boldAuthorHtml(c.citation)}${c.abstractId ? ' <em>Abstract ID: ' + esc(c.abstractId) + '</em>.' : ''}</li>`).join('')}</ol>` : ''}
+    </section>`;
+  }
+
+  const trn = (state.items.trainings || []).filter(x => x.enabled !== false);
+  if (v.trainings && trn.length) {
+    secBlocks.trainings = `<section class="cv-sec"><h2 class="cv-sec-title">Research Training &amp; Internships</h2>
+      <ul class="cv-ul">${trn.map(t => `<li><strong>${esc(t.title)}</strong>, ${esc(t.org)} (${esc(t.period)}). ${esc(t.details)}</li>`).join('')}</ul>
+    </section>`;
+  }
+
+  const ws = (state.items.workshops || []).filter(x => x.enabled !== false);
+  if (v.workshops && ws.length) {
+    secBlocks.workshops = `<section class="cv-sec"><h2 class="cv-sec-title">Conferences, Workshops &amp; Seminars Attended</h2>
+      <ul class="cv-ul">${ws.map(w => `<li>${esc(w.title)}, ${esc(w.org)} (${esc(w.period)}).</li>`).join('')}</ul>
+    </section>`;
+  }
+
+  const awd = (state.items.awards || []).filter(x => x.enabled !== false);
+  if (v.awards && awd.length) {
+    secBlocks.awards = `<section class="cv-sec"><h2 class="cv-sec-title">Awards &amp; Honours</h2>
+      <ul class="cv-ul">${awd.map(a => `<li><strong>${esc(a.title)}</strong> — ${esc(a.org)} (${esc(a.year)}). ${esc(a.details)}</li>`).join('')}</ul>
+    </section>`;
+  }
+
+  const pr = (state.items.peerReview || []).filter(x => x.enabled !== false);
+  if (v.peerReview && pr.length) {
+    secBlocks.peerReview = `<section class="cv-sec"><h2 class="cv-sec-title">Peer Review &amp; Editorial Service</h2>
+      <ul class="cv-ul">${pr.map(x => `<li><strong>${esc(x.journal)}</strong> (${esc(x.publisher)}) — ${esc(x.count)} (${esc(x.period)})</li>`).join('')}</ul>
+    </section>`;
+  }
+
+  const srv = (state.items.service || []).filter(x => x.enabled !== false);
+  if (v.service && srv.length) {
+    secBlocks.service = `<section class="cv-sec"><h2 class="cv-sec-title">Positions, Service &amp; Outreach</h2>
+      <ul class="cv-ul">${srv.map(x => `<li><strong>${esc(x.role)}</strong>, ${esc(x.org)} (${esc(x.period)}). ${esc(x.details)}</li>`).join('')}</ul>
+    </section>`;
+  }
+
+  const mem = (state.items.memberships || []).filter(x => x.enabled !== false);
+  if (v.memberships && mem.length) {
+    secBlocks.memberships = `<section class="cv-sec"><h2 class="cv-sec-title">Professional Memberships</h2>
+      <ul class="cv-ul">${mem.map(x => `<li>${esc(x.type)}, ${esc(x.org)}</li>`).join('')}</ul>
+    </section>`;
+  }
+
+  const ext = (state.items.extracurricular || []).filter(x => x.enabled !== false);
+  if (v.extracurricular && ext.length) {
+    secBlocks.extracurricular = `<section class="cv-sec"><h2 class="cv-sec-title">Sports &amp; Extracurricular Activities</h2>
+      <ul class="cv-ul">${ext.map(x => `<li>${esc(x.title)} <em>(${esc(x.level)}, ${esc(x.year)})</em></li>`).join('')}</ul>
+    </section>`;
+  }
+
+  const pd = p.personalDetails || {};
+  if (v.languagesInterests && (pd.languages || pd.interests)) {
+    secBlocks.languagesInterests = `<section class="cv-sec"><h2 class="cv-sec-title">Languages &amp; Interests</h2>
+      ${pd.languages ? `<div><strong>Languages:</strong> ${esc(pd.languages)}</div>` : ''}
+      ${pd.interests ? `<div><strong>Interests:</strong> ${esc(pd.interests)}</div>` : ''}
+    </section>`;
+  }
+
+  const refs = (state.items.references || []).filter(x => x.enabled !== false);
+  if (v.references && refs.length) {
+    secBlocks.references = `<section class="cv-sec"><h2 class="cv-sec-title">Academic &amp; Professional References</h2>
+      <div class="cv-ref-grid">${refs.map(r => `<div class="cv-ref-card">
+        <strong>${esc(r.name)}</strong> (${esc(r.relation)})<br/>
+        ${esc(r.title)}, ${esc(r.affiliation)}<br/>
+        Email: ${esc(r.email)}${r.phone ? ' | ' + esc(r.phone) : ''}
+      </div>`).join('')}</div>
+    </section>`;
+  }
+
+  if (v.personalDetails && (pd.dob || pd.nationality || pd.permanentAddress)) {
+    secBlocks.personalDetails = `<section class="cv-sec"><h2 class="cv-sec-title">Personal Details</h2>
+      <div style="font-size:9pt;">
+        ${pd.dob ? `<div><strong>Date of Birth:</strong> ${esc(pd.dob)}</div>` : ''}
+        ${pd.maritalStatus ? `<div><strong>Marital Status:</strong> ${esc(pd.maritalStatus)}</div>` : ''}
+        ${pd.nationality ? `<div><strong>Nationality:</strong> ${esc(pd.nationality)}</div>` : ''}
+        ${pd.permanentAddress ? `<div><strong>Permanent Address:</strong> ${esc(pd.permanentAddress)}</div>` : ''}
+      </div>
+    </section>`;
+  }
+
+  if (v.declaration && pd.declaration) {
+    secBlocks.declaration = `<section class="cv-sec"><h2 class="cv-sec-title">Declaration</h2>
+      <div>${esc(pd.declaration)}</div>
+      <div style="margin-top:14px; text-align:right;">
+        ${p.signatureDataUrl ? `<img src="${p.signatureDataUrl}" style="height:36px; display:block; margin-left:auto; margin-bottom:2px;" />` : ''}
+        <strong>(${esc((p.fullName || '').toUpperCase())})</strong>
+      </div>
+    </section>`;
+  }
+
+  const mainOrder = [
+    'summary', 'education', 'experience', 'research', 'publications', 'dataOutputs',
+    'grants', 'skills', 'conferences', 'trainings', 'workshops', 'awards',
+    'peerReview', 'service', 'memberships', 'extracurricular', 'languagesInterests',
+    'references', 'personalDetails', 'declaration'
+  ];
+
+  if (s.template === 'sidebar' && !s.atsStrictMode) {
+    const leftKeys = new Set(['skills', 'grants', 'awards', 'memberships', 'languagesInterests', 'personalDetails']);
+    const leftHtml = mainOrder.filter(k => leftKeys.has(k)).map(k => secBlocks[k] || '').join('');
+    const rightHtml = mainOrder.filter(k => !leftKeys.has(k)).map(k => secBlocks[k] || '').join('');
+    sheet.innerHTML = `
+      <div class="sb-left">
+        ${photoHtml ? `<div style="margin-bottom:10px;">${photoHtml}</div>` : ''}
+        <div class="cv-name">${esc(p.fullName || 'Your Name')}${p.credentials ? `, <span class="cv-cred">${esc(p.credentials)}</span>` : ''}</div>
+        ${p.headline ? `<div class="cv-headline" style="font-size:9pt;">${esc(p.headline)}</div>` : ''}
+        <div style="font-size:8.4pt; color:#334155; margin:8px 0 12px; display:flex; flex-direction:column; gap:3px;">
+          ${p.email ? `<div>${esc(p.email)}</div>` : ''}
+          ${p.phone ? `<div>${esc(p.phone)}</div>` : ''}
+          ${p.location ? `<div>${esc(p.location)}</div>` : ''}
+          ${socialsHtml ? `<div class="cv-socials" style="flex-direction:column; gap:2px;">${socialsHtml}</div>` : ''}
+        </div>
+        ${leftHtml}
+      </div>
+      <div class="sb-right">
+        ${metricsHtml}
+        ${rightHtml}
+      </div>
+    `;
+  } else {
+    sheet.innerHTML = headerHtml + metricsHtml + mainOrder.map(k => secBlocks[k] || '').join('');
+  }
+}
+
+/* ---------------- ATS PDF & WORD (.docx) EXPORTS ---------------- */
+function exportATSPdf() {
+  renderCVPreview();
+  showToast('Opening print dialog — choose "Save as PDF" (enable Background Graphics for accent color)');
+  setTimeout(() => window.print(), 150);
+}
+
+async function exportWordDocx() {
+  const p = state.profile;
+  const v = state.settings.sectionVisibility;
+  const s = state.settings;
+  const fname = ((p.fullName || 'ScholarCV').replace(/\s+/g, '_') + '_' + s.activePreset + '.docx');
+
+  if (!window.docx) {
+    // Graceful fallback to Word-openable .doc HTML if CDN is offline
+    renderCVPreview();
+    const html = `<html><head><meta charset="utf-8"><style>body{font-family:Calibri,Arial,sans-serif;font-size:10pt;} h2{border-bottom:1px solid #333;text-transform:uppercase;font-size:11pt;margin-top:12pt;}</style></head><body>${document.getElementById('cv-sheet').innerHTML}</body></html>`;
+    downloadBlob(new Blob([html], { type: 'application/msword' }), fname.replace('.docx', '.doc'));
+    return showToast('Offline fallback: exported Word .doc file');
+  }
+
+  try {
+    const { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, BorderStyle } = window.docx;
+    const accentHex = (s.atsStrictMode ? '111827' : s.accentColor.replace('#', ''));
+    const children = [];
+
+    const makeHeading = (text) => new Paragraph({
+      spacing: { before: 200, after: 80 },
+      border: { bottom: { color: accentHex, size: 8, style: BorderStyle.SINGLE } },
+      children: [new TextRun({ text: text.toUpperCase(), bold: true, size: 22, color: accentHex })]
+    });
+
+    const boldAuthorRuns = (str) => {
+      const pat = (p.boldAuthorPattern || '').trim();
+      if (!s.autoBoldAuthor || !pat) return [new TextRun({ text: str, size: 20 })];
+      const patExpr = pat.split('|').map(x => x.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).filter(Boolean).join('|');
+      const splitRe = new RegExp('(' + patExpr + ')', 'g');
+      const matchRe = new RegExp('^(' + patExpr + ')$');
+      return str.split(splitRe).filter(Boolean).map(chunk => new TextRun({ text: chunk, bold: matchRe.test(chunk), size: 20 }));
+    };
+
+    // Header
+    children.push(new Paragraph({
+      spacing: { after: 40 },
+      children: [new TextRun({ text: `${p.fullName || 'Your Name'}${p.credentials ? ', ' + p.credentials : ''}`, bold: true, size: 34, color: '0F172A' })]
+    }));
+    if (p.headline) children.push(new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: p.headline, bold: true, size: 21, color: accentHex })] }));
+    const contactLine = [p.email, p.phone, p.location].filter(Boolean).join('  |  ');
+    if (contactLine) children.push(new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: contactLine, size: 19, color: '475569' })] }));
+
+    const soc = p.socials || {};
+    const socLine = [
+      soc.orcid ? `ORCID: ${soc.orcid}` : '',
+      soc.scholar ? `Google Scholar: ${soc.scholar}` : '',
+      soc.linkedin ? `LinkedIn: ${soc.linkedin}` : '',
+      soc.researchgate ? `ResearchGate: ${soc.researchgate}` : '',
+      soc.scopus ? `Scopus: ${soc.scopus}` : '',
+      soc.github ? `GitHub: ${soc.github}` : ''
+    ].filter(Boolean).join('  |  ');
+    if (socLine) children.push(new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: socLine, size: 18, color: accentHex })] }));
+
+    if (v.summary && p.summary) {
+      children.push(makeHeading('Professional Summary'));
+      children.push(new Paragraph({ spacing: { after: 80 }, children: [new TextRun({ text: p.summary, size: 20 })] }));
+    }
+
+    const edu = (state.items.education || []).filter(x => x.enabled !== false);
+    if (v.education && edu.length) {
+      children.push(makeHeading('Education & Qualifications'));
+      edu.forEach(e => {
+        children.push(new Paragraph({
+          spacing: { before: 60, after: 20 },
+          children: [
+            new TextRun({ text: e.degree, bold: true, size: 20 }),
+            new TextRun({ text: `  (${e.period})`, size: 19, color: '475569' })
+          ]
+        }));
+        children.push(new Paragraph({
+          spacing: { after: 40 },
+          children: [new TextRun({ text: `${e.institution}${e.score ? ' — ' + e.score : ''}${e.details ? '. ' + e.details : ''}`, size: 19, italics: true })]
+        }));
+      });
+    }
+
+    const exp = (state.items.experience || []).filter(x => x.enabled !== false);
+    if (v.experience && exp.length) {
+      children.push(makeHeading('Work Experience'));
+      exp.forEach(e => {
+        children.push(new Paragraph({
+          spacing: { before: 80, after: 20 },
+          children: [
+            new TextRun({ text: `${e.role} — ${e.org}`, bold: true, size: 20 }),
+            new TextRun({ text: `  |  ${e.period}`, size: 19, color: '475569' })
+          ]
+        }));
+        (e.bullets || []).filter(b => b.enabled !== false).forEach(b => {
+          children.push(new Paragraph({ bullet: { level: 0 }, spacing: { after: 30 }, children: [new TextRun({ text: b.text, size: 19 })] }));
+        });
+      });
+    }
+
+    const res = (state.items.research || []).filter(x => x.enabled !== false);
+    if (v.research && res.length) {
+      children.push(makeHeading('Research Experience'));
+      res.forEach(r => {
+        children.push(new Paragraph({ spacing: { before: 60, after: 20 }, children: [new TextRun({ text: `${r.level} (${r.institution}) — ${r.thesis}`, bold: true, size: 20 })] }));
+        children.push(new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: r.description, size: 19 })] }));
+        (r.highlights || []).forEach(h => children.push(new Paragraph({ bullet: { level: 0 }, children: [new TextRun({ text: h, size: 19 })] })));
+      });
+    }
+
+    const pubs = (state.items.publications || []).filter(x => x.enabled !== false);
+    if (v.publications && pubs.length) {
+      children.push(makeHeading('Publications'));
+      const groups = [
+        ['Peer-Reviewed Research Papers', pubs.filter(x => x.pubType === 'journal')],
+        ['Books & Book Chapters', pubs.filter(x => x.pubType === 'book' || x.pubType === 'chapter')],
+        ['Popular Articles & Short Communications', pubs.filter(x => x.pubType === 'popular')]
+      ];
+      groups.forEach(([title, list]) => {
+        if (!list.length) return;
+        children.push(new Paragraph({ spacing: { before: 80, after: 40 }, children: [new TextRun({ text: `${title} (${list.length})`, bold: true, size: 20 })] }));
+        list.forEach((pub, i) => {
+          const runs = [new TextRun({ text: `${i + 1}. `, bold: true, size: 19 }), ...boldAuthorRuns(pub.citation)];
+          if (pub.doi) runs.push(new TextRun({ text: ' ' + pub.doi, size: 18, color: accentHex }));
+          if (s.showContributions && pub.contribution) runs.push(new TextRun({ text: ` Contribution: ${pub.contribution}`, italics: true, size: 18, color: '475569' }));
+          children.push(new Paragraph({ spacing: { after: 45 }, children: runs }));
+        });
+      });
+    }
+
+    const addSimpleBulletSec = (visKey, heading, arr, formatter) => {
+      const en = (arr || []).filter(x => x.enabled !== false);
+      if (!v[visKey] || !en.length) return;
+      children.push(makeHeading(heading));
+      en.forEach(item => children.push(new Paragraph({ bullet: { level: 0 }, spacing: { after: 35 }, children: formatter(item) })));
+    };
+
+    addSimpleBulletSec('dataOutputs', 'Data Deposits, Sequences & IP', state.items.dataOutputs, d => [new TextRun({ text: `${d.kind}: `, bold: true, size: 19 }), new TextRun({ text: `${d.title}. ${d.identifier} (${d.year}). ${d.details}`, size: 19 })]);
+    addSimpleBulletSec('grants', 'Grants, Fellowships & Travel Funding', state.items.grants, g => [new TextRun({ text: `${g.title} `, bold: true, size: 19 }), new TextRun({ text: `— ${g.funder} (${g.year}). ${g.details}`, size: 19 })]);
+    addSimpleBulletSec('skills', 'Technical Skills', state.items.skills, x => [new TextRun({ text: `${x.category}: `, bold: true, size: 19 }), new TextRun({ text: x.details, size: 19 })]);
+    addSimpleBulletSec('conferences', 'Conference Presentations & Abstracts', state.items.conferences, c => [...boldAuthorRuns(`[${c.confType.toUpperCase()}] ${c.citation}${c.abstractId ? ' (Abstract ID: ' + c.abstractId + ')' : ''}`)]);
+    addSimpleBulletSec('trainings', 'Research Training & Internships', state.items.trainings, t => [new TextRun({ text: `${t.title}, `, bold: true, size: 19 }), new TextRun({ text: `${t.org} (${t.period}). ${t.details}`, size: 19 })]);
+    addSimpleBulletSec('workshops', 'Workshops & Seminars Attended', state.items.workshops, w => [new TextRun({ text: `${w.title}, ${w.org} (${w.period}).`, size: 19 })]);
+    addSimpleBulletSec('awards', 'Awards & Honours', state.items.awards, a => [new TextRun({ text: `${a.title} `, bold: true, size: 19 }), new TextRun({ text: `— ${a.org} (${a.year}). ${a.details}`, size: 19 })]);
+    addSimpleBulletSec('peerReview', 'Peer Review & Editorial Service', state.items.peerReview, x => [new TextRun({ text: `${x.journal} (${x.publisher}) — ${x.count} (${x.period})`, size: 19 })]);
+    addSimpleBulletSec('service', 'Positions, Service & Outreach', state.items.service, x => [new TextRun({ text: `${x.role}, ${x.org} (${x.period}). ${x.details}`, size: 19 })]);
+    addSimpleBulletSec('memberships', 'Professional Memberships', state.items.memberships, x => [new TextRun({ text: `${x.type}, ${x.org}`, size: 19 })]);
+    addSimpleBulletSec('extracurricular', 'Sports & Extracurricular Activities', state.items.extracurricular, x => [new TextRun({ text: `${x.title} (${x.level}, ${x.year})`, size: 19 })]);
+
+    const pd = p.personalDetails || {};
+    if (v.languagesInterests && (pd.languages || pd.interests)) {
+      children.push(makeHeading('Languages & Interests'));
+      if (pd.languages) children.push(new Paragraph({ children: [new TextRun({ text: 'Languages: ', bold: true, size: 19 }), new TextRun({ text: pd.languages, size: 19 })] }));
+      if (pd.interests) children.push(new Paragraph({ children: [new TextRun({ text: 'Interests: ', bold: true, size: 19 }), new TextRun({ text: pd.interests, size: 19 })] }));
+    }
+
+    addSimpleBulletSec('references', 'References', state.items.references, r => [new TextRun({ text: `${r.name} (${r.relation}) — `, bold: true, size: 19 }), new TextRun({ text: `${r.title}, ${r.affiliation}. Email: ${r.email}`, size: 19 })]);
+
+    if (v.personalDetails && (pd.dob || pd.permanentAddress)) {
+      children.push(makeHeading('Personal Details'));
+      children.push(new Paragraph({ children: [new TextRun({ text: `DOB: ${pd.dob} | Marital Status: ${pd.maritalStatus} | Nationality: ${pd.nationality} | Address: ${pd.permanentAddress}`, size: 19 })] }));
+    }
+    if (v.declaration && pd.declaration) {
+      children.push(makeHeading('Declaration'));
+      children.push(new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: pd.declaration, size: 19 })] }));
+      children.push(new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: `(${(p.fullName || '').toUpperCase()})`, bold: true, size: 20 })] }));
+    }
+
+    const doc = new Document({ sections: [{ properties: { page: { margin: { top: 720, bottom: 720, left: 720, right: 720 } } }, children }] });
+    const blob = await Packer.toBlob(doc);
+    downloadBlob(blob, fname);
+    showToast('Downloaded ATS Word file: ' + fname);
+  } catch (err) {
+    showToast('Word export error: ' + err.message);
+  }
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+/* ---------------- TAB 3: PROOF VAULT & SMART ANNEXURE MERGER ---------------- */
+function triggerInlineProof(sec, itemId) {
+  pendingProofTarget = { sec, itemId };
+  const inp = document.getElementById('inlineProofInput');
+  inp.value = '';
+  inp.click();
+}
+
+document.getElementById('inlineProofInput').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file || !pendingProofTarget) return;
+  const { sec, itemId } = pendingProofTarget;
+  await attachProofFile(file, sec, itemId);
+  pendingProofTarget = null;
+  renderTracker();
+  renderVault();
+});
+
+document.getElementById('standaloneProofInput').addEventListener('change', async (e) => {
+  for (const file of Array.from(e.target.files || [])) {
+    await attachProofFile(file, 'standalone', null);
+  }
+  e.target.value = '';
+  renderVault();
+});
+
+async function attachProofFile(file, sec, itemId) {
+  const buf = await file.arrayBuffer();
+  const id = uid('prf');
+  const secMeta = SECTIONS_META.find(s => s.key === sec);
+  const category = sec === 'standalone' ? 'standalone' : (secMeta?.proofCat || 'standalone');
+  const existingOrder = Object.keys(state.proofMeta).length;
+
+  let label = file.name;
+  if (itemId && state.items[sec]) {
+    const item = state.items[sec].find(x => x.id === itemId);
+    if (item) {
+      if (item.proofId && state.proofMeta[item.proofId]) {
+        await deleteProofBlob(item.proofId);
+        delete state.proofMeta[item.proofId];
+      }
+      item.proofId = id;
+      item.updatedAt = todayStr();
+      label = (item.degree || item.role || item.title || item.citation || file.name).slice(0, 75);
+    }
+  }
+
+  state.proofMeta[id] = {
+    id, name: file.name, label, mime: file.type || 'application/pdf',
+    size: buf.byteLength, category, linkedSection: sec, linkedItemId: itemId,
+    pageMode: category === 'publications' ? 'page1' : 'all',
+    customPages: '1', selected: true, order: existingOrder,
+    updatedAt: todayStr(), driveFileId: null
+  };
+  await saveProofBlob(id, buf);
+  await saveStateLocal();
+  showToast('Uploaded proof: ' + file.name);
+}
+
+function setVaultFilter(cat) {
+  activeVaultFilter = cat;
+  document.querySelectorAll('#vaultFilterBar button').forEach(b => {
+    b.classList.toggle('btn-primary', b.dataset.vcat === cat);
+  });
+  renderVault();
+}
+
+function getOrderedProofs() {
+  return Object.values(state.proofMeta || {}).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+}
+
+function renderVault() {
+  const all = getOrderedProofs();
+  const filtered = activeVaultFilter === 'all' ? all : all.filter(p => p.category === activeVaultFilter);
+  const selectedInView = filtered.filter(p => p.selected !== false);
+
+  // Estimate size considering image compression
+  const imgQ = parseInt(document.getElementById('optImgQuality')?.value || '75', 10) / 100;
+  let estBytes = 40 * 1024; // cover page overhead
+  selectedInView.forEach(p => {
+    if (p.mime.startsWith('image/')) estBytes += p.size * (0.25 + imgQ * 0.55);
+    else estBytes += p.pageMode === 'page1' ? Math.min(p.size, p.size * 0.35) : p.size;
+  });
+  const estMb = estBytes / (1024 * 1024);
+  const limitMb = parseFloat(document.getElementById('portalLimitMb')?.value || '5');
+  const pct = Math.min(100, (estMb / limitMb) * 100);
+
+  document.getElementById('selectedProofCount').textContent = `${selectedInView.length} selected`;
+  document.getElementById('estSizeLabel').textContent = `${estMb.toFixed(2)} MB / ${limitMb} MB limit`;
+  const fill = document.getElementById('sizeMeterFill');
+  fill.style.width = pct + '%';
+  fill.className = 'meter-fill ' + (estMb > limitMb ? 'err' : estMb > limitMb * 0.75 ? 'warn' : '');
+
+  const listEl = document.getElementById('vaultList');
+  if (!filtered.length) {
+    listEl.innerHTML = `<div style="text-align:center; padding:34px 16px; color:var(--muted); border:1px dashed #cbd5e1; border-radius:9px;">
+      No proofs in this filter yet. Attach proofs inline inside <strong>Tracker &amp; Editor</strong>, upload standalone files above, or click <strong>Generate Demo Proofs</strong> to test the PDF Annexure Merger right now.
+    </div>`;
+    return;
+  }
+
+  listEl.innerHTML = filtered.map((p, idx) => `
+    <div class="item-row ${p.selected === false ? 'disabled-item' : ''}">
+      <div class="item-head">
+        <div class="item-left">
+          <input type="checkbox" ${p.selected !== false ? 'checked' : ''} onchange="updateProofMeta('${p.id}', 'selected', this.checked)" />
+          <div style="flex:1;">
+            <div class="item-title">${esc(p.label)}</div>
+            <div class="item-meta">
+              <span class="pill">${esc(p.category)}</span>
+              <span>${esc(p.name)}</span>
+              <span>${formatBytes(p.size)}</span>
+              <span>${p.mime.includes('pdf') ? 'PDF' : 'Image'}</span>
+            </div>
+            ${p.mime.includes('pdf') ? `
+              <div style="margin-top:7px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <select style="width:auto; padding:4px 8px; font-size:12px;" onchange="updateProofMeta('${p.id}', 'pageMode', this.value)">
+                  <option value="page1" ${p.pageMode === 'page1' ? 'selected' : ''}>Page 1 Only (Best for Research Papers)</option>
+                  <option value="all" ${p.pageMode === 'all' ? 'selected' : ''}>All Pages (Degrees / Certificates)</option>
+                  <option value="custom" ${p.pageMode === 'custom' ? 'selected' : ''}>Custom Pages</option>
+                </select>
+                ${p.pageMode === 'custom' ? `<input type="text" value="${esc(p.customPages || '1')}" placeholder="e.g. 1-2,4" style="width:110px; padding:4px 7px; font-size:12px;" onchange="updateProofMeta('${p.id}', 'customPages', this.value)" />` : ''}
+              </div>
+            ` : ''}
+          </div>
+        </div>
+        <div class="item-actions">
+          <button class="btn btn-xs" onclick="moveProof('${p.id}', -1)">↑</button>
+          <button class="btn btn-xs" onclick="moveProof('${p.id}', 1)">↓</button>
+          <button class="btn btn-xs btn-danger" onclick="deleteProof('${p.id}')">Remove</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function updateProofMeta(id, field, val) {
+  if (!state.proofMeta[id]) return;
+  state.proofMeta[id][field] = val;
+  saveStateLocal();
+  renderVault();
+}
+function moveProof(id, dir) {
+  const ordered = getOrderedProofs();
+  const idx = ordered.findIndex(p => p.id === id);
+  const t = idx + dir;
+  if (idx < 0 || t < 0 || t >= ordered.length) return;
+  [ordered[idx], ordered[t]] = [ordered[t], ordered[idx]];
+  ordered.forEach((p, i) => state.proofMeta[p.id].order = i);
+  saveStateLocal();
+  renderVault();
+}
+async function deleteProof(id) {
+  const p = state.proofMeta[id];
+  if (p?.linkedSection && p?.linkedItemId && state.items[p.linkedSection]) {
+    const it = state.items[p.linkedSection].find(x => x.id === p.linkedItemId);
+    if (it && it.proofId === id) it.proofId = null;
+  }
+  delete state.proofMeta[id];
+  await deleteProofBlob(id);
+  await saveStateLocal();
+  renderVault();
+  showToast('Proof removed');
+}
+
+async function generateDemoProofs() {
+  if (!window.PDFLib) return showToast('PDF library still loading...');
+  const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
+  const samples = [
+    { name: 'Demo_Paper_1_MultiPage.pdf', label: 'Sample Journal Paper (3 pages — extracts Page 1)', category: 'publications', pageMode: 'page1', pages: 3 },
+    { name: 'Demo_Degree_Certificate.pdf', label: 'Sample Doctoral Degree Certificate (Landscape)', category: 'education', pageMode: 'all', pages: 1, landscape: true }
+  ];
+  for (const s of samples) {
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.HelveticaBold);
+    const body = await doc.embedFont(StandardFonts.Helvetica);
+    for (let i = 1; i <= s.pages; i++) {
+      const page = doc.addPage(s.landscape ? [842, 595] : [595, 842]);
+      const { width, height } = page.getSize();
+      page.drawRectangle({ x: 32, y: 32, width: width - 64, height: height - 64, borderColor: rgb(0.06, 0.3, 0.36), borderWidth: 2 });
+      page.drawText(s.label, { x: 55, y: height - 95, size: 16, font, color: rgb(0.06, 0.3, 0.36) });
+      page.drawText(`Demo Document — Source Page ${i} of ${s.pages}`, { x: 55, y: height - 125, size: 12, font: body, color: rgb(0.3, 0.35, 0.4) });
+      page.drawText('Use this sample to verify Page-1 extraction, A4 normalization, TOC, and stamping.', { x: 55, y: height - 160, size: 11, font: body });
+    }
+    const bytes = await doc.save();
+    const id = uid('prf');
+    state.proofMeta[id] = {
+      id, name: s.name, label: s.label, mime: 'application/pdf', size: bytes.byteLength,
+      category: s.category, linkedSection: 'standalone', linkedItemId: null,
+      pageMode: s.pageMode, customPages: '1', selected: true, order: Object.keys(state.proofMeta).length,
+      updatedAt: todayStr(), driveFileId: null
+    };
+    await saveProofBlob(id, bytes.buffer);
+  }
+  await saveStateLocal();
+  renderVault();
+  showToast('Added 2 demo proofs! Click "Build & Download Merged Annexure PDF" to test.');
+}
+
+function parsePageIndices(spec, maxPages) {
+  const out = new Set();
+  String(spec || '1').split(',').forEach(part => {
+    const m = part.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/);
+    if (!m) return;
+    const start = Math.max(1, parseInt(m[1], 10));
+    const end = Math.min(maxPages, parseInt(m[2] || m[1], 10));
+    for (let i = start; i <= end; i++) out.add(i - 1);
+  });
+  return out.size ? Array.from(out).sort((a, b) => a - b) : [0];
+}
+
+async function compressImageToJpegBytes(arrayBuffer, mime, quality) {
+  const blob = new Blob([arrayBuffer], { type: mime });
+  const url = URL.createObjectURL(blob);
+  try {
+    const img = await new Promise((res, rej) => {
+      const i = new Image();
+      i.onload = () => res(i);
+      i.onerror = rej;
+      i.src = url;
+    });
+    const maxDim = 1650;
+    let w = img.width, h = img.height;
+    if (w > maxDim || h > maxDim) {
+      const scale = maxDim / Math.max(w, h);
+      w = Math.round(w * scale); h = Math.round(h * scale);
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    const dataUrl = canvas.toDataURL('image/jpeg', quality);
+    const bin = atob(dataUrl.split(',')[1]);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return arr;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+async function buildAnnexurePdf() {
+  if (!window.PDFLib) return showToast('PDF library still loading, please retry in a moment.');
+  const all = getOrderedProofs();
+  const filtered = activeVaultFilter === 'all' ? all : all.filter(p => p.category === activeVaultFilter);
+  const selected = filtered.filter(p => p.selected !== false);
+  if (!selected.length) return showToast('Select at least one proof document first.');
+
+  const statusEl = document.getElementById('mergeStatus');
+  statusEl.textContent = 'Building merged PDF annexure bundle...';
+
+  try {
+    const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
+    const outDoc = await PDFDocument.create();
+    const fontBold = await outDoc.embedFont(StandardFonts.HelveticaBold);
+    const fontReg = await outDoc.embedFont(StandardFonts.Helvetica);
+
+    const includeToc = document.getElementById('optToc').checked;
+    const normalizeA4 = document.getElementById('optA4').checked;
+    const stampHeaders = document.getElementById('optStamp').checked;
+    const selfAttest = document.getElementById('optAttest').checked;
+    const imgQuality = parseInt(document.getElementById('optImgQuality').value, 10) / 100;
+    const bundleTitle = document.getElementById('annexTitle').value.trim() || 'Supporting Annexures';
+
+    let sigEmbed = null;
+    if (selfAttest && state.profile.signatureDataUrl) {
+      try {
+        const sUrl = state.profile.signatureDataUrl;
+        const bin = atob(sUrl.split(',')[1]);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        sigEmbed = sUrl.includes('image/png') ? await outDoc.embedPng(bytes) : await outDoc.embedJpg(bytes);
+      } catch (_) {}
+    }
+
+    const A4W = 595.28, A4H = 841.89;
+    const tocEntries = [];
+    const pageMeta = []; // track annexure label per added page
+
+    // Reserve TOC page if requested
+    let tocPage = null;
+    if (includeToc) {
+      tocPage = outDoc.addPage([A4W, A4H]);
+      pageMeta.push({ isToc: true });
+    }
+
+    for (let aIdx = 0; aIdx < selected.length; aIdx++) {
+      const p = selected[aIdx];
+      const buf = await getProofBlob(p.id);
+      if (!buf) continue;
+      const startPageNum = outDoc.getPageCount() + 1;
+      const annexNo = aIdx + 1;
+      tocEntries.push({ annexNo, label: p.label, category: p.category, startPageNum });
+
+      if (p.mime.includes('pdf')) {
+        const srcDoc = await PDFDocument.load(buf, { ignoreEncryption: true });
+        const totalSrc = srcDoc.getPageCount();
+        let indices = [0];
+        if (p.pageMode === 'all') indices = Array.from({ length: totalSrc }, (_, i) => i);
+        else if (p.pageMode === 'custom') indices = parsePageIndices(p.customPages, totalSrc);
+
+        if (normalizeA4) {
+          const embeddedPages = await outDoc.embedPdf(srcDoc, indices);
+          for (const ep of embeddedPages) {
+            const page = outDoc.addPage([A4W, A4H]);
+            const padX = 26, padTop = stampHeaders ? 42 : 24, padBot = selfAttest ? 56 : 28;
+            const availW = A4W - padX * 2, availH = A4H - padTop - padBot;
+            const scale = Math.min(availW / ep.width, availH / ep.height);
+            const drawW = ep.width * scale, drawH = ep.height * scale;
+            page.drawPage(ep, { x: (A4W - drawW) / 2, y: padBot + (availH - drawH) / 2, width: drawW, height: drawH });
+            pageMeta.push({ annexNo, label: p.label });
+          }
+        } else {
+          const copied = await outDoc.copyPages(srcDoc, indices);
+          for (const cp of copied) {
+            outDoc.addPage(cp);
+            pageMeta.push({ annexNo, label: p.label });
+          }
+        }
+      } else if (p.mime.startsWith('image/')) {
+        const jpgBytes = await compressImageToJpegBytes(buf, p.mime, imgQuality);
+        const img = await outDoc.embedJpg(jpgBytes);
+        const page = outDoc.addPage([A4W, A4H]);
+        const padX = 28, padTop = stampHeaders ? 44 : 26, padBot = selfAttest ? 58 : 28;
+        const availW = A4W - padX * 2, availH = A4H - padTop - padBot;
+        const scale = Math.min(availW / img.width, availH / img.height);
+        const drawW = img.width * scale, drawH = img.height * scale;
+        page.drawImage(img, { x: (A4W - drawW) / 2, y: padBot + (availH - drawH) / 2, width: drawW, height: drawH });
+        pageMeta.push({ annexNo, label: p.label });
+      }
+    }
+
+    const totalPages = outDoc.getPageCount();
+
+    // Draw TOC Cover Page
+    if (tocPage) {
+      tocPage.drawRectangle({ x: 0, y: A4H - 110, width: A4W, height: 110, color: rgb(0.06, 0.3, 0.36) });
+      tocPage.drawText(bundleTitle.slice(0, 68), { x: 44, y: A4H - 55, size: 19, font: fontBold, color: rgb(1, 1, 1) });
+      const ownerLine = `${state.profile.fullName || 'Applicant'}${state.profile.credentials ? ', ' + state.profile.credentials : ''}  •  Generated ${todayStr()}`;
+      tocPage.drawText(ownerLine.slice(0, 90), { x: 44, y: A4H - 82, size: 10.5, font: fontReg, color: rgb(0.85, 0.94, 0.96) });
+
+      tocPage.drawText('TABLE OF CONTENTS', { x: 44, y: A4H - 148, size: 12, font: fontBold, color: rgb(0.06, 0.3, 0.36) });
+      tocPage.drawLine({ start: { x: 44, y: A4H - 154 }, end: { x: A4W - 44, y: A4H - 154 }, thickness: 1, color: rgb(0.8, 0.85, 0.88) });
+
+      let y = A4H - 178;
+      for (const entry of tocEntries) {
+        if (y < 60) break;
+        const safeLabel = `Annexure ${entry.annexNo}: ${entry.label}`.replace(/[^\x20-\x7E]/g, ' ').slice(0, 74);
+        tocPage.drawText(safeLabel, { x: 44, y, size: 10, font: fontReg, color: rgb(0.1, 0.14, 0.2) });
+        tocPage.drawText(`Page ${entry.startPageNum}`, { x: A4W - 92, y, size: 10, font: fontBold, color: rgb(0.06, 0.3, 0.36) });
+        y -= 20;
+      }
+    }
+
+    // Stamp Headers, Page Numbers & Optional Self-Attestation
+    const pages = outDoc.getPages();
+    for (let i = 0; i < pages.length; i++) {
+      const meta = pageMeta[i];
+      if (!meta || meta.isToc) continue;
+      const page = pages[i];
+      const { width, height } = page.getSize();
+      if (stampHeaders) {
+        const hdr = `Annexure ${meta.annexNo} — ${meta.label}`.replace(/[^\x20-\x7E]/g, ' ').slice(0, 76);
+        page.drawText(hdr, { x: 28, y: height - 22, size: 8.5, font: fontBold, color: rgb(0.06, 0.3, 0.36) });
+        page.drawText(`Page ${i + 1} of ${totalPages}`, { x: width - 85, y: height - 22, size: 8.5, font: fontReg, color: rgb(0.35, 0.4, 0.45) });
+        page.drawLine({ start: { x: 28, y: height - 27 }, end: { x: width - 28, y: height - 27 }, thickness: 0.6, color: rgb(0.82, 0.86, 0.9) });
+      }
+      if (selfAttest) {
+        const attestX = width - 165;
+        page.drawText('Self-Attested', { x: attestX, y: 36, size: 8, font: fontBold, color: rgb(0.1, 0.2, 0.45) });
+        if (sigEmbed) {
+          const sScale = Math.min(90 / sigEmbed.width, 22 / sigEmbed.height);
+          page.drawImage(sigEmbed, { x: attestX, y: 13, width: sigEmbed.width * sScale, height: sigEmbed.height * sScale });
+        } else {
+          const signer = (state.profile.fullName || 'Applicant').replace(/[^\x20-\x7E]/g, ' ').slice(0, 26);
+          page.drawText(signer, { x: attestX, y: 23, size: 8.5, font: fontBold, color: rgb(0.1, 0.2, 0.45) });
+        }
+        page.drawText(`Date: ${todayStr()}`, { x: attestX, y: 12, size: 7.5, font: fontReg, color: rgb(0.3, 0.35, 0.4) });
+      }
+    }
+
+    const outBytes = await outDoc.save({ useObjectStreams: true });
+    const outName = `${(state.profile.fullName || 'ScholarCV').replace(/\s+/g, '_')}_Annexures_${activeVaultFilter}.pdf`;
+    downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), outName);
+    statusEl.textContent = `Ready! Generated ${totalPages} page(s) — Final size: ${formatBytes(outBytes.byteLength)}`;
+    showToast(`Merged Annexure PDF ready (${formatBytes(outBytes.byteLength)})`);
+  } catch (err) {
+    statusEl.textContent = 'Merge failed: ' + err.message;
+    showToast('Merge failed: ' + err.message);
+  }
+}
+
+/* ---------------- TAB 4: ATS AUDIT & APPLICATION SNAPSHOTS ---------------- */
+function renderAuditAndApps() {
+  const s = state.settings;
+  const v = s.sectionVisibility;
+  const p = state.profile;
+  const findings = [];
+
+  if (s.template === 'sidebar' && !s.atsStrictMode) {
+    findings.push({ lvl: 'warn', msg: '2-Column Sidebar template is active. Some older ATS parsers (Workday/Taleo) scramble columns — switch to Executive Academic or ATS Strict Plain for automated job portals.' });
+  } else {
+    findings.push({ lvl: 'ok', msg: 'Single-column reading order detected (ATS-friendly structure).' });
+  }
+
+  if (s.activePreset === 'intl-postdoc' && (s.showPhoto || v.personalDetails || v.declaration)) {
+    findings.push({ lvl: 'err', msg: 'Compliance Risk (US/UK/EU): Profile photo, DOB/marital status, or declaration is turned ON under an international preset.' });
+  } else {
+    findings.push({ lvl: 'ok', msg: 'Geography compliance check passed for active preset (' + presetLabel(s.activePreset) + ').' });
+  }
+
+  const invalidRefEmail = (state.items.references || []).filter(r => r.enabled !== false && (!r.email || !r.email.includes('@')));
+  if (invalidRefEmail.length) findings.push({ lvl: 'err', msg: `${invalidRefEmail.length} reference(s) missing a valid email address.` });
+
+  if (!p.email || !p.fullName) findings.push({ lvl: 'err', msg: 'Missing Name or Email in Profile.' });
+  if (!p.socials?.orcid) findings.push({ lvl: 'warn', msg: 'ORCID ID is blank — recommended for academic/postdoc portals.' });
+  if (s.activePreset === 'industry-pm' && (state.items.publications || []).filter(x => x.enabled !== false).length > 8) {
+    findings.push({ lvl: 'warn', msg: 'Industry / R&D PM preset has >8 publications selected. Consider unchecking secondary papers to keep the resume concise (2 pages).' });
+  }
+
+  const errCount = findings.filter(f => f.lvl === 'err').length;
+  const warnCount = findings.filter(f => f.lvl === 'warn').length;
+  const score = Math.max(40, 100 - errCount * 22 - warnCount * 10);
+  const scorePill = document.getElementById('auditScorePill');
+  scorePill.textContent = `ATS Score: ${score}/100`;
+  scorePill.className = 'pill ' + (score >= 85 ? 'pill-ok' : score >= 65 ? 'pill-warn' : 'pill-err');
+
+  document.getElementById('auditFindings').innerHTML = findings.map(f => `
+    <div style="padding:9px 11px; border-radius:8px; margin-bottom:7px; font-size:12.5px; background:${f.lvl === 'ok' ? 'var(--ok-bg)' : f.lvl === 'warn' ? 'var(--warn-bg)' : 'var(--err-bg)'}; color:${f.lvl === 'ok' ? 'var(--ok)' : f.lvl === 'warn' ? 'var(--warn)' : 'var(--err)'};">
+      <strong>${f.lvl.toUpperCase()}:</strong> ${esc(f.msg)}
+    </div>
+  `).join('');
+
+  // Raw linear text preview
+  renderCVPreview();
+  const rawText = (document.getElementById('cv-sheet').innerText || '').replace(/\n{3,}/g, '\n\n').trim();
+  document.getElementById('atsRawPreview').textContent = rawText || '(Empty CV — import JSON or enter data to preview ATS parser output)';
+
+  // Application Snapshots
+  const apps = state.applications || [];
+  document.getElementById('applicationsList').innerHTML = !apps.length
+    ? `<div style="text-align:center; padding:22px; color:var(--muted); border:1px dashed #cbd5e1; border-radius:8px; font-size:12.5px;">No frozen application snapshots yet.</div>`
+    : apps.map(a => `
+      <div class="item-row">
+        <div class="item-head">
+          <div>
+            <div class="item-title">${esc(a.role)} — ${esc(a.org)}</div>
+            <div class="item-meta">
+              <span class="pill pill-ok">${esc(a.status)}</span>
+              <span>Date: ${esc(a.date)}</span>
+              <span>Preset: ${esc(presetLabel(a.preset))}</span>
+              ${a.notes ? `<span>• ${esc(a.notes)}</span>` : ''}
+            </div>
+          </div>
+          <div class="item-actions">
+            <button class="btn btn-xs btn-primary" onclick="restoreApplicationSnapshot('${a.id}')">Restore CV</button>
+            <button class="btn btn-xs btn-danger" onclick="deleteApplicationSnapshot('${a.id}')">Del</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+}
+
+function saveApplicationSnapshot() {
+  const role = document.getElementById('appRole').value.trim();
+  const org = document.getElementById('appOrg').value.trim();
+  if (!role || !org) return showToast('Enter both Target Position and Institution');
+  const snap = {
+    id: uid('app'),
+    role, org,
+    status: document.getElementById('appStatus').value,
+    notes: document.getElementById('appNotes').value.trim(),
+    date: todayStr(),
+    preset: state.settings.activePreset,
+    settings: JSON.parse(JSON.stringify(state.settings)),
+    enabledMap: Object.fromEntries(Object.entries(state.items).map(([sec, arr]) => [
+      sec,
+      arr.map(x => ({ id: x.id, enabled: x.enabled !== false, bullets: x.bullets ? x.bullets.map(b => ({ id: b.id, enabled: b.enabled !== false })) : null }))
+    ]))
+  };
+  state.applications.unshift(snap);
+  document.getElementById('appRole').value = '';
+  document.getElementById('appOrg').value = '';
+  document.getElementById('appNotes').value = '';
+  saveStateLocal();
+  renderAuditAndApps();
+  showToast('Application snapshot frozen!');
+}
+
+function restoreApplicationSnapshot(id) {
+  const snap = (state.applications || []).find(a => a.id === id);
+  if (!snap) return;
+  state.settings = JSON.parse(JSON.stringify(snap.settings));
+  for (const [sec, list] of Object.entries(snap.enabledMap || {})) {
+    const map = new Map(list.map(x => [x.id, x]));
+    (state.items[sec] || []).forEach(item => {
+      const m = map.get(item.id);
+      if (m) {
+        item.enabled = m.enabled;
+        if (m.bullets && item.bullets) {
+          const bMap = new Map(m.bullets.map(b => [b.id, b.enabled]));
+          item.bullets.forEach(b => { if (bMap.has(b.id)) b.enabled = bMap.get(b.id); });
+        }
+      }
+    });
+  }
+  saveStateLocal();
+  renderBuilder();
+  showToast(`Restored CV state for ${snap.org}`);
+  switchTab('builder');
+}
+
+function deleteApplicationSnapshot(id) {
+  state.applications = (state.applications || []).filter(a => a.id !== id);
+  saveStateLocal();
+  renderAuditAndApps();
+}
+
+/* ---------------- TAB 5: JSON IMPORT/EXPORT & GOOGLE DRIVE SYNC ---------------- */
+function quickExportJSON() {
+  const name = (state.profile.fullName || 'scholarcv').toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_cv_backup_' + todayStr() + '.json';
+  downloadBlob(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }), name);
+  showToast('Exported JSON backup');
+}
+function triggerImportJSON() {
+  const inp = document.getElementById('jsonImportInput');
+  inp.value = '';
+  inp.click();
+}
+document.getElementById('jsonImportInput').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    if (!parsed || !parsed.profile || !parsed.items) throw new Error('Invalid ScholarCV JSON schema');
+    const base = createEmptyState();
+    state = {
+      ...base,
+      ...parsed,
+      profile: { ...base.profile, ...parsed.profile, socials: { ...base.profile.socials, ...(parsed.profile.socials || {}) }, metrics: { ...base.profile.metrics, ...(parsed.profile.metrics || {}) }, personalDetails: { ...base.profile.personalDetails, ...(parsed.profile.personalDetails || {}) } },
+      settings: { ...base.settings, ...(parsed.settings || {}), sectionVisibility: { ...base.settings.sectionVisibility, ...(parsed.settings?.sectionVisibility || {}) } },
+      items: { ...base.items, ...(parsed.items || {}) }
+    };
+    await saveStateLocal(false);
+    renderTracker();
+    renderBuilder();
+    renderVault();
+    showToast('CV JSON backup imported successfully!');
+  } catch (err) {
+    showToast('Import failed: ' + err.message);
+  }
+});
+
+async function resetLocalVault() {
+  if (!confirm('Clear all local CV entries and proofs from this browser? (Make sure you exported a JSON backup or synced to Google Drive first.)')) return;
+  state = createEmptyState();
+  const db = await openDB();
+  const tx = db.transaction([STORE_STATE, STORE_PROOFS], 'readwrite');
+  tx.objectStore(STORE_STATE).clear();
+  tx.objectStore(STORE_PROOFS).clear();
+  tx.oncomplete = () => {
+    renderTracker(); renderBuilder(); renderVault();
+    showToast('Local vault cleared');
+  };
+}
+
+function logDrive(msg) {
+  const el = document.getElementById('driveLog');
+  el.textContent += '\n[' + new Date().toLocaleTimeString() + '] ' + msg;
+  el.scrollTop = el.scrollHeight;
+}
+
+function setDriveUI(connected, label) {
+  document.getElementById('driveDot').className = 'dot ' + (connected ? 'ok' : '');
+  document.getElementById('driveStatusText').textContent = label || (connected ? 'Drive Connected' : 'Local Vault');
+  const badge = document.getElementById('driveBadge');
+  badge.textContent = connected ? 'Connected' : 'Disconnected';
+  badge.className = 'pill ' + (connected ? 'pill-ok' : '');
+  document.getElementById('btnPushDrive').disabled = !connected;
+  document.getElementById('btnPullDrive').disabled = !connected;
+}
+
+function connectGoogleDrive() {
+  const clientId = document.getElementById('driveClientId').value.trim();
+  if (!clientId) return showToast('Paste your Google OAuth Client ID first');
+  localStorage.setItem('scholarcv_drive_client_id', clientId);
+
+  if (!window.google?.accounts?.oauth2) {
+    return showToast('Google Identity Services script still loading — check internet connection.');
+  }
+  googleTokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: clientId,
+    scope: 'https://www.googleapis.com/auth/drive.file',
+    callback: async (resp) => {
+      if (resp.error) {
+        logDrive('Auth error: ' + resp.error);
+        setDriveUI(false, 'Auth Failed');
+        return;
+      }
+      googleAccessToken = resp.access_token;
+      setDriveUI(true, 'Drive Ready');
+      logDrive('Signed in! Ensuring ScholarCV_Vault folder exists...');
+      try {
+        driveFolderId = await ensureDriveFolder('ScholarCV_Vault');
+        logDrive('Vault folder ready (ID: ' + driveFolderId + '). You can now Save or Pull.');
+        showToast('Google Drive connected!');
+      } catch (err) {
+        logDrive('Folder error: ' + err.message);
+      }
+    }
+  });
+  googleTokenClient.requestAccessToken({ prompt: googleAccessToken ? '' : 'consent' });
+}
+
+async function driveFetch(url, opts = {}) {
+  if (!googleAccessToken) throw new Error('Not signed in to Google Drive');
+  const res = await fetch(url, {
+    ...opts,
+    headers: { Authorization: 'Bearer ' + googleAccessToken, ...(opts.headers || {}) }
+  });
+  if (res.status === 401) {
+    setDriveUI(false, 'Token Expired');
+    throw new Error('Google token expired (60 min limit). Click Connect / Re-Auth Google Drive.');
+  }
+  if (!res.ok) throw new Error(`Drive API ${res.status}: ${await res.text()}`);
+  return res;
+}
+
+async function ensureDriveFolder(name) {
+  const q = encodeURIComponent(`name='${name}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+  const list = await (await driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`)).json();
+  if (list.files?.length) return list.files[0].id;
+  const created = await (await driveFetch('https://www.googleapis.com/drive/v3/files', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, mimeType: 'application/vnd.google-apps.folder' })
+  })).json();
+  return created.id;
+}
+
+async function findDriveFile(name, folderId) {
+  const q = encodeURIComponent(`name='${name}' and '${folderId}' in parents and trashed=false`);
+  const list = await (await driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)`)).json();
+  return list.files?.[0] || null;
+}
+
+async function uploadDriveMultipart(name, folderId, mimeType, bodyData, existingFileId = null) {
+  const metadata = existingFileId ? { name } : { name, parents: [folderId] };
+  const boundary = '-------scholarcv_' + Date.now();
+  const metaPart = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: ${mimeType}\r\n\r\n`;
+  const closePart = `\r\n--${boundary}--`;
+  const blob = new Blob([metaPart, bodyData, closePart]);
+  const url = existingFileId
+    ? `https://www.googleapis.com/upload/drive/v3/files/${existingFileId}?uploadType=multipart`
+    : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+  const res = await driveFetch(url, {
+    method: existingFileId ? 'PATCH' : 'POST',
+    headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+    body: blob
+  });
+  return res.json();
+}
+
+async function syncPushToDrive() {
+  try {
+    if (!driveFolderId) driveFolderId = await ensureDriveFolder('ScholarCV_Vault');
+    logDrive('Checking remote timestamp for conflicts...');
+    const existingJson = await findDriveFile('scholarcv_master.json', driveFolderId);
+    if (existingJson) {
+      const remoteData = await (await driveFetch(`https://www.googleapis.com/drive/v3/files/${existingJson.id}?alt=media`)).json();
+      if (remoteData?.lastModified && state.lastModified && new Date(remoteData.lastModified) > new Date(state.lastModified)) {
+        if (!confirm(`Warning: Your Google Drive backup is NEWER (${remoteData.lastModified}) than this browser tab (${state.lastModified}). Overwrite Drive anyway?`)) {
+          logDrive('Save cancelled to protect newer Drive edits.');
+          return;
+        }
+      }
+    }
+
+    // Upload any new proof blobs not yet on Drive
+    const proofs = Object.values(state.proofMeta || {});
+    let uploadedProofs = 0;
+    for (const p of proofs) {
+      if (!p.driveFileId) {
+        const blob = await getProofBlob(p.id);
+        if (blob) {
+          logDrive(`Uploading proof: ${p.name}...`);
+          const res = await uploadDriveMultipart(`${p.id}_${p.name}`, driveFolderId, p.mime, blob, null);
+          p.driveFileId = res.id;
+          uploadedProofs++;
+        }
+      }
+    }
+
+    state.lastModified = new Date().toISOString();
+    await saveStateLocal(false);
+    await uploadDriveMultipart('scholarcv_master.json', driveFolderId, 'application/json', JSON.stringify(state, null, 2), existingJson?.id || null);
+    logDrive(`Saved scholarcv_master.json + ${uploadedProofs} new proof file(s) to Google Drive!`);
+    showToast('Saved to Google Drive!');
+  } catch (err) {
+    logDrive('Push error: ' + err.message);
+    showToast('Drive save failed');
+  }
+}
+
+async function syncPullFromDrive() {
+  try {
+    if (!driveFolderId) driveFolderId = await ensureDriveFolder('ScholarCV_Vault');
+    const existingJson = await findDriveFile('scholarcv_master.json', driveFolderId);
+    if (!existingJson) {
+      logDrive('No scholarcv_master.json found in Drive yet. Import a JSON backup and click Save Vault to Drive first.');
+      return showToast('No backup found on Drive yet');
+    }
+    logDrive('Downloading scholarcv_master.json...');
+    const remote = await (await driveFetch(`https://www.googleapis.com/drive/v3/files/${existingJson.id}?alt=media`)).json();
+    const base = createEmptyState();
+    state = { ...base, ...remote };
+
+    // Download missing proof binaries lazily
+    let pulledProofs = 0;
+    for (const p of Object.values(state.proofMeta || {})) {
+      const localBlob = await getProofBlob(p.id);
+      if (!localBlob && p.driveFileId) {
+        logDrive(`Downloading proof: ${p.name}...`);
+        const arrBuf = await (await driveFetch(`https://www.googleapis.com/drive/v3/files/${p.driveFileId}?alt=media`)).arrayBuffer();
+        await saveProofBlob(p.id, arrBuf);
+        pulledProofs++;
+      }
+    }
+    await saveStateLocal(false);
+    renderTracker(); renderBuilder(); renderVault();
+    logDrive(`Pulled master CV + ${pulledProofs} missing proof file(s) from Drive.`);
+    showToast('Synced from Google Drive!');
+  } catch (err) {
+    logDrive('Pull error: ' + err.message);
+    showToast('Drive pull failed');
+  }
+}
+
+/* ---------------- Bootstrap ---------------- */
+(async function init() {
+  const savedClientId = localStorage.getItem('scholarcv_drive_client_id');
+  if (savedClientId) document.getElementById('driveClientId').value = savedClientId;
+
+  try {
+    const local = await loadStateLocal();
+    if (local && local.profile && local.items) {
+      const base = createEmptyState();
+      state = {
+        ...base, ...local,
+        profile: { ...base.profile, ...local.profile, socials: { ...base.profile.socials, ...(local.profile.socials || {}) }, metrics: { ...base.profile.metrics, ...(local.profile.metrics || {}) }, personalDetails: { ...base.profile.personalDetails, ...(local.profile.personalDetails || {}) } },
+        settings: { ...base.settings, ...(local.settings || {}), sectionVisibility: { ...base.settings.sectionVisibility, ...(local.settings?.sectionVisibility || {}) } },
+        items: { ...base.items, ...(local.items || {}) }
+      };
+    }
+  } catch (err) {
+    console.warn('IndexedDB init warning:', err);
+  }
+  renderTracker();
+  renderBuilder();
+})();
+</script>
+</body>
+</html>
